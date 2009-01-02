@@ -475,6 +475,7 @@ class GestorSonido:
                 pygame.mixer.music.load("musics/morghesahar.mp3")
                 pygame.mixer.music.play(-1)
                 pygame.mixer.music.set_volume(0.25)
+                self.current_music = "morg"
             except Exception:
                 self._mixer_available = False
 
@@ -498,7 +499,9 @@ class GestorSonido:
                     "burn": pygame.mixer.Sound("sounds/burn.wav"),
                     "shling": pygame.mixer.Sound("sounds/shling.wav"),
                     "spinn": pygame.mixer.Sound("sounds/spinn.wav"),
-                    "color": pygame.mixer.Sound("sounds/color.wav")
+                    "color": pygame.mixer.Sound("sounds/color.wav"),
+                    "royal horn": pygame.mixer.Sound("sounds/horn royal.wav"),
+                    "port horn": pygame.mixer.Sound("sounds/horn port.wav")
                 }
                 self._sonidos["spinn"].set_volume(0.2)
             except Exception:
@@ -580,6 +583,7 @@ class EstadoJuego:
         self.origen_color = (0, 0)
         ##########
         self.precio_sedas = ex.PrecioSedas()
+        self.export_rects = ex.ExportRects(self.precio_sedas)
         
     # ------------------------------------------------------------------
     # Inicializar desde guardado
@@ -593,6 +597,18 @@ class EstadoJuego:
         self.sedas_roja = datos.get("sedas_roja", 0)
         self.sedas_azul = datos.get("sedas_azul", 0)
         self.sedas_amar = datos.get("sedas_amar", 0)
+
+        er = self.export_rects
+        for edatos in datos.get("exp_datos", []):
+            ed = er.ExportDelay(er, 0, 0)
+            ed.lugar = edatos["lugar"]
+            ed.exportado = edatos["exportado"]
+            ed.exportado_en = edatos["exportado_en"]
+            ed.dueda = edatos["dueda"]
+            ed.delay = edatos["delay"]
+            er.delayers.append(ed)
+
+
 
         ps = self.precio_sedas
         for pr in datos.get("prec_datos", []):
@@ -833,6 +849,16 @@ class EstadoJuego:
                     "al": ps.azul_local, "alp": ps.al_prev, "ar": ps.azul_royal, "arp": ps.ar_prev, "ap": ps.azul_port, "app": ps.ap_prev,
                     "aml": ps.amar_local, "amlp": ps.aml_prev, "amr": ps.amar_royal, "amrp": ps.amr_prev, "amp": ps.amar_port, "ampp": ps.amp_prev 
                 }
+                ],
+            "exp_datos": [
+                {
+                    "exportado": exp.exportado,
+                    "exportado_en": exp.exportado_en,
+                    "dueda": exp.dueda,
+                    "lugar": exp.lugar,
+                    "delay": exp.delay
+                }
+                for exp in self.export_rects.delayers
             ]
         }
 
@@ -979,7 +1005,7 @@ def cargar_juego() -> dict:
         "seeds_data": [{"slot": i} for i in range(14)],
         "plots": [], "cajas_data": [], "hojas_data": [],
         "cajas_taller_data": [], "sala": "granja", "dinero": 100,
-        "worms_data": [], "caldera_data": [], "rueca_data": [], "codatos": [], "prec_datos": [],
+        "worms_data": [], "caldera_data": [], "rueca_data": [], "codatos": [], "prec_datos": [], "exp_datos": [],
         "sonido": True, "musica": True,
     }
 
@@ -1062,6 +1088,7 @@ class Renderizador:
         self.nastaliq = pygame.font.SysFont("IranNastaliq", sh(18))
         self.nastaliq2 = pygame.font.SysFont("IranNastaliq", sh(14))
         self.nastaliqgrande = pygame.font.SysFont("IranNastaliq", sh(30))
+        self.fuentepeq = pygame.font.Font(None, sh(18))
 
     def _texto(self, texto, color=(200, 200, 0)):
         return self.fuente.render(texto, True, color)
@@ -1071,6 +1098,8 @@ class Renderizador:
         return self.fuente3.render(texto, True, color)
     def _nastext(self, texto, color=(0, 0, 0)):
         return self.nastaliq2.render(texto, True, color)
+    def _nastext2(self, texto, color=(0, 0, 0)):
+        return self.fuentepeq.render(texto, True, color)
 
     def dibujar_granja(self, estado: EstadoJuego):
         s, r = self.superficie, self.recursos
@@ -1085,7 +1114,7 @@ class Renderizador:
         calendar = time.ctime(time.time())
         s.blit(self.fuente1.render(calendar, True, (200, 200, 0)), (XTI, YTI))
 
-        s.blit(self._texto(f"{estado.dinero}$"),       sp(250, 65))
+        s.blit(self._texto(f"{round(estado.dinero)}$"),       sp(250, 65))
         s.blit(self._texto(f"{len(estado.semillas)}"), sp(590, 65))
         s.blit(self._texto(f"{len(estado.cajas)} box"),sp(420, 65))
 
@@ -1121,18 +1150,30 @@ class Renderizador:
         s.blit(self._texto1("Cocoons"),    sp(530, 640))
         s.blit(self._texto1("Silk Reels"), sp(710, 640))
 
-        s.blit(self._texto(f"{estado.dinero}$"),           sp(840,  40))
+        s.blit(self._texto(f"{round(estado.dinero)}$"),           sp(840,  40))
         s.blit(self._texto(f"{len(estado.semillas)}"),     sp(200, 675))
         s.blit(self._texto(f"{len(estado.cajas)} box"),    sp(357, 675))
         s.blit(self._texto(f"{estado.capullos} Kg"),       sp(540, 675))
         reels = estado.sedas_blanc + estado.sedas_roja + estado.sedas_azul + estado.sedas_amar
         s.blit(self._texto(f"{reels} reels"), sp(725, 675))
 
+        x, y = 552, 250
+        s.blit(self._nastext2(f"Exports :"), sp(x, y))
+        for i, exp in enumerate(estado.export_rects.delayers):
+            if exp.exportado:
+                c = y + (i + 1) * 30
+                exp_text = ex.get_exp_tiempo(exp.exportado_en, exp.delay)
+                s.blit(self._nastext2(f"{exp_text} {exp.lugar}"), sp(x, c))
+                s.blit(self._nastext2(f"({round(exp.dueda)}$)"), sp(x, c + 13))
+                
+
+                
+
     def dibujar_taller(self, estado: EstadoJuego, sonidos: GestorSonido):
         s, r = self.superficie, self.recursos
         s.blit(r.fondo_taller, (0, 0))
         s.blit(self._texto("Back To The Farm"),            sp( 70, 35))
-        s.blit(self._texto(f"{estado.dinero}$"),           sp(680, 34))
+        s.blit(self._texto(f"{round(estado.dinero)}$"),           sp(680, 34))
         s.blit(self._texto(f"{len(estado.cajas_taller)} box"), sp(780, 34))
         s.blit(self._texto(f"{estado.colorado.hilo_count} reel"), sp(870, 34))
 
@@ -1155,7 +1196,7 @@ class Renderizador:
         s, r = self.superficie, self.recursos
         s.blit(r.fondo_habitacion, (0, 0))
         s.blit(self._texto("Back To The Farm"),             sp( 85,  60))
-        s.blit(self._texto(f"{estado.dinero}$"),            sp(440,  62))
+        s.blit(self._texto(f"{round(estado.dinero)}$"),            sp(440,  62))
         s.blit(self._texto(f"{len(estado.hojas)} leaves"),  sp(570,  60))
         s.blit(self._texto(f"{len(estado.gusanos)} boxes"), sp(700,  60))
         s.blit(self._texto(f"{estado.capullos} Kg"),        sp(840,  60))
@@ -1209,7 +1250,7 @@ class Renderizador:
         s.blit(self.nastaliq.render("Royal  Company", True, (200, 0, 0)), sp(475, 215))
         s.blit(self.nastaliq.render("Puerto  De  Barcelona", True, (0, 0, 200)), sp(700, 215))
 
-        s.blit(self._texto(f"{estado.dinero}$"), sp(215, 36))
+        s.blit(self._texto(f"{round(estado.dinero)}$"), sp(205, 36))
         s.blit(self._texto(f"{estado.sedas_blanc}"), sp(355, 36))
         s.blit(self._texto(f"{estado.sedas_roja}"), sp(500, 36))
         s.blit(self._texto(f"{estado.sedas_azul}"), sp(640, 36))
@@ -1218,11 +1259,11 @@ class Renderizador:
         s.blit(self._nastext(f"Maximum  {ex.LOCAL_MAX}  Reels"), sp(230, 255))
         s.blit(self._nastext(f"Immediate  Payment"), sp(220, 275))
         s.blit(self._nastext(f"Min :  {ex.ROYAL_MIN},     Max :  {ex.ROYAL_MAX}    Reels"), sp(455, 255))
-        s.blit(self._nastext(f"{ex.ROYAL_DELAY}   Hours  To  Pay"), sp(480, 275))
+        s.blit(self._nastext(f"{round(ex.ROYAL_DELAY / 3600)}   Hours  To  Pay  (''Single'')"), sp(450, 275))
         s.blit(self._nastext(f"Deliver  Cost  {ex.DELIV_COST}  +  {ex.DELIV_PER} Per  Reel"), sp(670, 255))
-        s.blit(self._nastext(f"{ex.PORT_DELAY}   Hours  To  Pay"), sp(720, 275))
+        s.blit(self._nastext(f"{round(ex.PORT_DELAY / 3600)}   Hours  To  Pay"), sp(720, 275))
 
-        estado.precio_sedas.dibujar(s, r, self.nastaliqgrande)
+        estado.precio_sedas.dibujar(s, r, self.nastaliqgrande, self.nastaliq)
 
         
 
@@ -1358,6 +1399,7 @@ class ManejadorEntrada:
 
     def _click_export(self, pos, estado, sonidos):
         if rect_salida_export.collidepoint(pos): estado.sala = "tienda"; sonidos.reproducir("click"); return
+        estado.export_rects.Exportar(estado, pos, sonidos)
     
     def _click_config(self, pos, estado, sonidos):
         if rect_toggle_sonido.collidepoint(pos):
@@ -1587,6 +1629,7 @@ def principal():
 
         #Actualizar
         estado.precio_sedas.Apreciar(ex.PRECIO_TIEMPO)
+        estado.export_rects.actualizar(estado, sonidos)
 
         estado.caldera.actualizar(sonidos)
         estado.rueca.actualizar()

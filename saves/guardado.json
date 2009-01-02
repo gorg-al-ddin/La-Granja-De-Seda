@@ -1,6 +1,6 @@
 {
-    "sala": "export",
-    "dinero": 100,
+    "sala": "tienda",
+    "dinero": 12359.0,
     "capullos": 0,
     "capucajas": 0,
     "sedas_blanc": 0,
@@ -202,7 +202,62 @@
     "cajas_data": [],
     "hojas_data": [],
     "cajas_taller_data": [],
-    "worms_data": [],
+    "worms_data": [
+        {
+            "sembrada_en": 1230758239.3864481,
+            "guardado_en": 1230906310.8509424,
+            "edad": 1,
+            "hambre": 100,
+            "salud": 0,
+            "vivo": false,
+            "pos_index": 0
+        },
+        {
+            "sembrada_en": 1230758239.9754817,
+            "guardado_en": 1230906310.8509424,
+            "edad": 1,
+            "hambre": 100,
+            "salud": 0,
+            "vivo": false,
+            "pos_index": 1
+        },
+        {
+            "sembrada_en": 1230758241.6275764,
+            "guardado_en": 1230906310.8509424,
+            "edad": 1,
+            "hambre": 100,
+            "salud": 0,
+            "vivo": false,
+            "pos_index": 2
+        },
+        {
+            "sembrada_en": 1230758243.8677044,
+            "guardado_en": 1230906310.8509424,
+            "edad": 1,
+            "hambre": 100,
+            "salud": 0,
+            "vivo": false,
+            "pos_index": 3
+        },
+        {
+            "sembrada_en": 1230758244.8537607,
+            "guardado_en": 1230906310.8509424,
+            "edad": 1,
+            "hambre": 100,
+            "salud": 0,
+            "vivo": false,
+            "pos_index": 4
+        },
+        {
+            "sembrada_en": 1230758245.4457948,
+            "guardado_en": 1230906310.8509424,
+            "edad": 1,
+            "hambre": 100,
+            "salud": 0,
+            "vivo": false,
+            "pos_index": 5
+        }
+    ],
     "caldera_data": [
         {
             "on": false,
@@ -230,38 +285,54 @@
         {
             "hilocolor": null,
             "hilo_count": 0,
-            "roja_count": 0,
-            "azul_count": 0,
-            "amar_count": 0
+            "roja_count": 3,
+            "azul_count": 4,
+            "amar_count": 6
         }
     ],
     "prec_datos": [
         {
-            "aprec": 1783616655.316,
-            "bl": 17.0,
-            "blp": 16.8,
+            "aprec": 1783710053.611108,
+            "bl": 11.7,
+            "blp": 23.0,
             "br": 26.2,
-            "brp": 24.4,
-            "bp": 50.2,
-            "bpp": 59.7,
-            "rl": 14.5,
-            "rlp": 14.1,
-            "rr": 24.6,
-            "rrp": 27.0,
-            "rp": 48.1,
-            "rpp": 54.7,
-            "al": 11.2,
-            "alp": 19.3,
-            "ar": 24.7,
-            "arp": 24.7,
-            "ap": 60.3,
-            "app": 57.7,
-            "aml": 12.5,
-            "amlp": 13.6,
-            "amr": 24.8,
-            "amrp": 30.2,
-            "amp": 57.1,
-            "ampp": 50.0
+            "brp": 25.0,
+            "bp": 58.8,
+            "bpp": 48.8,
+            "rl": 10.3,
+            "rlp": 15.3,
+            "rr": 28.5,
+            "rrp": 31.3,
+            "rp": 48.5,
+            "rpp": 49.7,
+            "al": 21.3,
+            "alp": 14.3,
+            "ar": 25.5,
+            "arp": 29.4,
+            "ap": 54.3,
+            "app": 60.0,
+            "aml": 13.6,
+            "amlp": 14.0,
+            "amr": 27.3,
+            "amrp": 24.2,
+            "amp": 59.3,
+            "ampp": 55.2
+        }
+    ],
+    "exp_datos": [
+        {
+            "exportado": true,
+            "exportado_en": 1230893255.1725965,
+            "dueda": 1638.0,
+            "lugar": "royal",
+            "delay": 43200
+        },
+        {
+            "exportado": true,
+            "exportado_en": 1230893258.397781,
+            "dueda": 1779.0,
+            "lugar": "port",
+            "delay": 86400
         }
     ]
 }

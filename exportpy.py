@@ -1,6 +1,7 @@
 from datetime import datetime as dt 
 import random
 import time
+import pygame
 
 
 ############################
@@ -14,15 +15,16 @@ ALTO_PANTALLA  = BASE_H
 #################################
 # Constantos
 #################################
-LOCAL_MAX = 30 #reels #No MIN #No DELAY 
+LOCAL_MAX = 30 #reels #No MIN
+LOCAL_DELAY = 0
 
 ROYAL_MIN = 20
 ROYAL_MAX = 60
-ROYAL_DELAY = 12 #Horas
+ROYAL_DELAY = 6 * 3600 #Horas
 
 DELIV_COST = 300
 DELIV_PER = 10 #Per Reel
-PORT_DELAY = 24 #Horas
+PORT_DELAY = 24 * 3600 #Horas
 
 ###############################
 # Scalers
@@ -89,7 +91,7 @@ class PrecioSedas:
         self.apreciado = time.time()
 
     def Apreciar(self, precio_tiempo):
-        if time.time() - self.apreciado >= PRECIO_TIEMPO:
+        if time.time() - self.apreciado >= precio_tiempo:
             self._get_prev()
             self._apreciando()
             self._get_dict()
@@ -153,10 +155,11 @@ class PrecioSedas:
         self.amp_prev = self.amar_port
         ##############################
 
-    def dibujar(self, superficie, recursos, fuente):
+    def dibujar(self, superficie, recursos, fuentegr, fuentepq):
         s = superficie
         r = recursos
-        f = fuente
+        fg = fuentegr
+        fq = fuentepq
 
 
         for i, (nombre, prev) in enumerate(self.precios.items()):
@@ -173,6 +176,123 @@ class PrecioSedas:
             if ac > prev: color = (0, 200, 0)
             elif ac == prev: color = (0, 0, 0)
             elif ac < prev: color = (200, 0, 0)
-            s.blit(f.render(f"{ac}  $", True, color), (x, y))
+            s.blit(fg.render(f"{ac}  $", True, (0, 0, 0)), (x, y))
+            sign = "+" if ac > prev else "-"
+            s.blit(fq.render(f"({sign} {round(abs(ac - prev), 1)})", True, color), (x + sw(90), y + sh(20)))
 
+
+class ExportRects:
+    def __init__(self, precio_sedas):
+        self.ps = precio_sedas
+        self.rects = []
+        self.rects_dict = {}
+        self._const_rects()
+        self._get_dict()
+
+        self.delayers = []
+    class ExportDelay:
+        def __init__(self, Mother, num, precio):
+            self.mother = Mother
+
+            self.dueda = 0
+            self.exportado = False
+            self.exportado_en = None
+
+
+            self.num = num
+            self.precio = precio
+            self.lugar = None
+            self.delay = 0
+
+        def hacer_export(self, estado, pos, sonidos):
+
+            sedas = 0
+            if 0 <= self.num <= 2: sedas = estado.sedas_blanc; s = "sb"
+            elif 3 <= self.num <= 5: sedas = estado.sedas_roja; s = "sr"
+            elif 6 <= self.num <= 8: sedas = estado.sedas_azul; s = "sa"
+            elif 9 <= self.num <= 11: sedas = estado.sedas_amar; s = "sam"
+
+            min_sedas = 1
+            max_sedas = 999
+            deliv = 0
+            if self.num == 0 or self.num == 3 or self.num == 6 or self.num == 9: self.lugar = "local"; max_sedas = LOCAL_MAX
+            elif self.num == 1 or self.num == 4 or self.num == 7 or self.num == 10: self.lugar = "royal"; min_sedas = ROYAL_MIN; max_sedas = ROYAL_MAX
+            elif self.num == 2 or self.num == 5 or self.num == 8 or self.num == 11: self.lugar = "port"; deliv = DELIV_COST + sedas * DELIV_PER
+
+            prev_royal = [pe for pe in self.mother.delayers if pe.lugar == "royal"]
+            if self.lugar == "royal" and len(prev_royal) > 1: sonidos.reproducir("error"); return
+            if sedas < min_sedas or estado.dinero < deliv: sonidos.reproducir("error"); return
+
+            if self.lugar == "local": self.delay = LOCAL_DELAY
+            elif self.lugar == "royal": self.delay = ROYAL_DELAY
+            elif self.lugar == "port": self.delay = PORT_DELAY
+
+            if sedas >= max_sedas: 
+                sedas = max_sedas
+            if s == "sb": estado.sedas_blanc -= sedas
+            elif s == "sr": estado.sedas_roja -= sedas
+            elif s == "sa": estado.sedas_azul -= sedas
+            elif s == "sam": estado.sedas_amar -= sedas
+            self.dueda = sedas * self.precio
+            estado.dinero -= deliv
+            
+            sonido = None
+            if self.lugar == "royal": sonido = "royal horn"
+            elif self.lugar == "port": sonido = "port horn"
+            self.exportado = True; self.exportado_en = time.time()
+            if sonido: sonidos.reproducir(sonido)
+
+    def _const_rects(self):
+        for i in range(12):
+            col = i % 3
+            row = i // 3
+
+            x = sw(185) + col * sw(245)
+            y = sh(325) + row * sh(95)
+            rect = pygame.Rect(x, y, 45, 40)
+            self.rects.append(rect)
+
+    def _get_dict(self):
+        for i, (nombre, prev) in enumerate(self.ps.precios.items()):
+            self.rects_dict[i] = getattr(self.ps, nombre)
+        
+        
+    def get_rect_precio(self, pos):
+        self._get_dict()
+        for i, r in enumerate(self.rects):
+            if r.collidepoint(pos): return self.rects_dict[i], i
+        return None, None
+            
+    def Exportar(self, estado, pos, sonidos):
+        precio, num = self.get_rect_precio(pos)
+        if precio is None: return
+        export_delay = self.ExportDelay(self, num, precio); self.delayers.append(export_delay)
+        export_delay.hacer_export(estado, pos, sonidos)
+
+    
+    def actualizar(self, estado, sonidos):
+        for exp in self.delayers.copy():
+            if exp.exportado:
+                delay = exp.delay
+                pasa = time.time() - exp.exportado_en
+                if pasa >= delay:
+                    estado.dinero += exp.dueda; sonidos.reproducir("sell")
+                    self.delayers.remove(exp)
+            else: self.delayers.remove(exp)
+
+
+def get_exp_tiempo(exp_en, delay):
+    if exp_en is None: return
+
+    nes = (exp_en + delay) - time.time()
+    if nes >= 0:
+        if nes >= 3600:
+            hours = int(nes // 3600)
+            mins = int((nes % 3600) // 60)
+            return f"{hours:02}:{mins:02}"
+        else: 
+            mins = int(nes // 60)
+            secs = int(nes % 60)
+            return f"{mins:02}:{secs:02}"
+            
             
