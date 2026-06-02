@@ -51,33 +51,33 @@ RUCESTAPA2 = 300
 #---------------------------------------------------------------------------
 #GET_TIME
 #---------------------------------------------------------------------------
-def get_caltime(lleno_en, tiempo, esp):
-    if lleno_en is None: return "Is Not Cooking"
+def get_caltime(lleno_en, tiempo, esp, dic):
+    if lleno_en is None: return dic['Is Not Cooking']
     nes = (lleno_en + tiempo) - time.time()
     if nes >= 0: 
         mins = int(nes // 60)
         secs = int(nes % 60)
-        return f"{mins:02}:{secs:02} Until Cook"
+        return f"{mins:02}:{secs:02} {dic['Until Cook']}"
     else: 
         nes = (lleno_en + tiempo + esp) - time.time()
         mins = int(nes // 60)
         secs = int(nes % 60)
-        return f"{mins:02}:{secs:02} Until Burn!"
+        return f"{mins:02}:{secs:02} {dic['Until Burn!']}"
 
-def get_ructime(lleno_en, tiempo, count):
-    if lleno_en is None: return "Is Not Spinning"
+def get_ructime(lleno_en, tiempo, count, dic):
+    if lleno_en is None: return dic['Is Not Spinning']
     nes = (lleno_en + tiempo) - time.time()
     
     if nes >= 0:
         if nes <= 3600:
             mins = int(nes // 60)
             secs = int(nes % 60)
-            return f"{mins:02}:{secs:02} Until Spinn"
+            return f"{mins:02}:{secs:02} {dic['Until Spinn']}"
         else:
             hours = int(nes // 3600)
             mins = int((nes % 3600) // 60)
-            return f"{hours:02}:{mins:02} Hours!"
-    else: return f"Spinned {count} Kg"
+            return f"{hours:02}:{mins:02} {dic['Hours!']}"
+    else: return f"{dic['Spinned']} {count} Kg"
 
 # ---------------------------------------------------------------------------
 # Taller box dimensions (scaled from design values)
@@ -262,7 +262,7 @@ class Caldera:
                 sonidos.reproducir("boiling")
                 self.sonido_maduro_reproducido = True
 
-    def dibujar(self, superficie, recursos, renderer):
+    def dibujar(self, superficie, recursos, renderer, dic):
         ren = renderer
         s = superficie        
         r = recursos
@@ -273,7 +273,7 @@ class Caldera:
         o = sw(50)
         oo = sh(55)
         fuenter = ren.fuente5
-        tiemtext = fuenter.render((get_caltime(self.lleno_en, self.tiempo, self.tiempo_esp)), True, (0, 0, 0))
+        tiemtext = fuenter.render((get_caltime(self.lleno_en, self.tiempo, self.tiempo_esp, dic)), True, (0, 0, 0))
         s.blit(r.tiembar, (self.caldera.x, self.caldera.y - sh(135)))
         s.blit(tiemtext, (self.caldera.x + o, self.caldera.y - oo))
 
@@ -320,7 +320,8 @@ class Rueca:
         self.anim_index = 0
         self.anim_frame_duration = 15
         self.anim_last_update = pygame.time.get_ticks()
-    def actualizar(self):
+    def actualizar(self, estado):
+        self.anim_frame_duration = estado.fps
         self.tiempo = 60 * ((self.count_tra * 5) + 10)
         if self.count_ces > 0: self.lleno = True
         if self.count_tra > 0: self.on = True
@@ -347,7 +348,7 @@ class Rueca:
                 self.anim_index = 0
         return recursos.rueda[self.anim_index]
 
-    def dibujar(self, s, r, so, ren):
+    def dibujar(self, s, r, so, ren, dic):
         l, ll = self.rueca.x - sw(80), self.rueca.y - sh(120)
         c, cc = self.cesta.x - sw(20), self.cesta.y
         s.blit(r.tiembar, (self.rueca.x + sw(0), self.rueca.y - sh(130)))
@@ -367,7 +368,7 @@ class Rueca:
 
         if self.lleno: s.blit(r.cesta, (c, cc))
         else: s.blit(r.cesto, (c, cc))
-        tiemtext = ren.fuente5.render(get_ructime(self.lleno_en, self.tiempo, self.count_tra), True, (0, 0, 0))
+        tiemtext = ren.fuente5.render(get_ructime(self.lleno_en, self.tiempo, self.count_tra, dic), True, (0, 0, 0))
         s.blit(ren.fuente.render(f"{self.count_ces} Kg", True, (0, 0, 0)), (c + sw(40), cc + sh(45)))
         s.blit(tiemtext, (self.rueca.x + sw(50), self.rueca.y -sh(55)))
     

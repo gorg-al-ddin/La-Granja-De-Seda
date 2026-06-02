@@ -2,19 +2,30 @@ import pygame
 import json
 import os
 import time
-import tallerpy
-import exportpy as ex
+from pydir import tallerpy
+from pydir import exportpy as ex
 
 # ---------------------------------------------------------------------------
 # Base design resolution — all pixel constants were authored at this size.
 # Change ANCHO_PANTALLA / ALTO_PANTALLA to run at a different resolution;
 # everything scales automatically.
 # ---------------------------------------------------------------------------
+corriendo = True
+
 BASE_W, BASE_H = 950, 730
 
 ANCHO_PANTALLA, ALTO_PANTALLA = 950, 730
 FPS = 15
-ARCHIVO_GUARDADO = "saves/guardado.json"
+ARCH = "guardado"
+ARCHIVO_GUARDADO = "saves/" + ARCH + ".json"
+
+# --------------------------------------------------------------------------
+# Languages
+# --------------------------------------------------------------------------
+with open("languages/languages.json", "r", encoding="utf-8-sig") as f:
+    f = json.load(f)
+Eng = f["Eng"]; Esp = f["Esp"]; Han = f["Han"]
+
 
 # ---------------------------------------------------------------------------
 # Scale helpers
@@ -357,12 +368,59 @@ class Gusano:
             superficie.blit(recursos.muerto, (d, dd))
 
 
+
+class Configs:
+    def __init__(self):
+        self.fpslist = []
+        self.langlist = []
+
+        for i in range(4):
+            x = sw(530) + i * sw(40)
+            y = sh(155)
+            self.fpslist.append(self.Config(self, x, y, ((i + 1) * 15)))
+
+        for i in range(3):
+            x = sw(640)
+            y = sh(200) + i * sw(30)
+            if i == 0:
+                lang = "English"
+            elif i == 1:
+                lang = "Espanol"
+            elif i == 2:
+                lang = "Hanyu"
+            self.langlist.append(self.Config(self, x, y, lang))
+
+    class Config:
+        def __init__(self, mother, x, y, val):
+            self.mother = mother
+            self.x = x
+            self.y = y
+            self.on = False
+            self.value = val
+
+            self.rect = pygame.Rect(self.x, self.y, sw(15), sh(15))
+
+        def dibujar(self, s, r, t):
+            d, dd = sw(13), sh(12)
+            if self.on:
+                s.blit(r.este, (self.x - d, self.y - dd))
+            else:
+                s.blit(r.esteno, (self.x - d, self.y - dd))
+            do = sw(20) if self in self.mother.fpslist else sw(70)
+            s.blit(t(f"{self.value}", color=(0, 0, 0)), (self.x - do, self.y))
+            
+        def actualizar(self, estado):
+            checkval = estado.fps if self in self.mother.fpslist else estado.lang
+            self.on = True if self.value == checkval else False
+
+
 # ---------------------------------------------------------------------------
 # Gestor de recursos
 # ---------------------------------------------------------------------------
 
 class GestorRecursos:
     def __init__(self):
+
         def cargar_imagen(ruta, tamanio=None, alfa=False):
             img = pygame.image.load(ruta).convert_alpha() if alfa else pygame.image.load(ruta)
             return pygame.transform.scale(img, tamanio) if tamanio else img
@@ -461,6 +519,9 @@ class GestorRecursos:
 
         self.tiempobar = cargar_imagen("assets/tiempobar.png", (TIW, TIH), alfa=True)
 
+        self.este = cargar_imagen("assets/este.png", sp(40, 40), alfa=True)
+        self.esteno = cargar_imagen("assets/esteno.png", sp(40, 40), alfa=True)
+
 # ---------------------------------------------------------------------------
 # Gestor de sonido
 # ---------------------------------------------------------------------------
@@ -548,12 +609,17 @@ class GestorSonido:
 
 class EstadoJuego:
     def __init__(self):
+        self.fps = FPS
+        self.lang = "English"
+        self.diccionario: dict = {}
+        ##############
         self.dinero   = 100
         self.parcelas: list[Parcela]   = []
         self.semillas: list[Parcela]   = []
         self.cajas:    list[Parcela]   = []
         self.hojas:    list[CajaHojas] = []
         self.gusanos:  list[Gusano]    = []
+        self.configs = Configs()
         self.caldera = tallerpy.Caldera(sw(tallerpy.CALDERA_X), sh(tallerpy.CALDERA_Y))
         self.rueca = tallerpy.Rueca(sw(tallerpy.RUX), sh(tallerpy.RUY))
         self.colorado = tallerpy.Colorado(sw(tallerpy.COX), sh(tallerpy.COY))
@@ -584,11 +650,24 @@ class EstadoJuego:
         ##########
         self.precio_sedas = ex.PrecioSedas()
         self.export_rects = ex.ExportRects(self.precio_sedas)
+    
+    # -----------------------------------------------------------------
+    # Actualizar Diccionario
+    # -----------------------------------------------------------------
+    def actualizar_lang(self):
+        if self.lang == "English":
+            self.diccionario = Eng
+        elif self.lang == "Espanol":
+            self.diccionario = Esp
+        elif self.lang == "Hanyu":
+            self.diccionario = Han
         
     # ------------------------------------------------------------------
     # Inicializar desde guardado
     # -----------c-------------------------------
     def construir_desde_guardado(self, datos: dict):
+        self.fps = datos.get("fps", FPS)
+        self.lang = datos.get("lang", "English")
         self.sala = datos.get("sala", "granja")
         self.dinero   = datos.get("dinero",    100)
         self.capullos = datos.get("capullos",  0)
@@ -770,6 +849,8 @@ class EstadoJuego:
         ps = self.precio_sedas
         now = time.time()
         return {
+            "fps": self.fps,
+            "lang": self.lang,
             "sala": self.sala,
             "dinero":    self.dinero,
             "capullos":  self.capullos,
@@ -1004,7 +1085,7 @@ def cargar_juego() -> dict:
     return {
         "seeds_data": [{"slot": i} for i in range(14)],
         "plots": [], "cajas_data": [], "hojas_data": [],
-        "cajas_taller_data": [], "sala": "granja", "dinero": 100,
+        "cajas_taller_data": [], "sala": "granja", "dinero": 100, "fps": FPS, "lang": "English",
         "worms_data": [], "caldera_data": [], "rueca_data": [], "codatos": [], "prec_datos": [], "exp_datos": [],
         "sonido": True, "musica": True,
     }
@@ -1018,7 +1099,7 @@ def cargar_juego() -> dict:
 def _build_ui_rects():
     global rect_puerta_habitacion, rect_puerta_tienda, rect_puerta_taller
     global rect_camion, rect_boton_config
-    global rect_toggle_sonido, rect_toggle_musica, rect_atras
+    global rect_toggle_sonido, rect_toggle_musica, rect_atras, rect_quit
     global rect_salida_tienda, rect_semilla_tienda, rect_hoja_tienda, roja_rect, azul_rect, amarect
     global rect_gusano_tienda, rect_vender_capullos, rect_export
     global rect_salida_habitacion, rect_basura_habitacion, rect_taxi_capullos_habitacion
@@ -1034,7 +1115,8 @@ def _build_ui_rects():
     # Config overlay
     rect_toggle_sonido = pct_rect(275/BASE_W, 190/BASE_H, 100/BASE_W, 30/BASE_H)
     rect_toggle_musica = pct_rect(275/BASE_W, 260/BASE_H, 100/BASE_W, 30/BASE_H)
-    rect_atras         = pct_rect(645/BASE_W, 338/BASE_H,  90/BASE_W, 30/BASE_H)
+    rect_atras         = pct_rect(670/BASE_W, 338/BASE_H, 90/BASE_W, 30/BASE_H)
+    rect_quit          = pct_rect(577/BASE_W, 338/BASE_H, 88/BASE_W, 30/BASE_H)
 
     # Tienda
     rect_salida_tienda   = pct_rect(860/BASE_W, 170/BASE_H,  90/BASE_W, 390/BASE_H)
@@ -1061,7 +1143,7 @@ def _build_ui_rects():
 # Placeholder globals so the module parses before _build_ui_rects() is called
 rect_puerta_habitacion = rect_puerta_tienda = rect_puerta_taller = None
 rect_camion = rect_boton_config = None
-rect_toggle_sonido = rect_toggle_musica = rect_atras = None
+rect_toggle_sonido = rect_toggle_musica = rect_atras = rect_quit = None
 rect_salida_tienda = rect_semilla_tienda = rect_hoja_tienda = None
 rect_gusano_tienda = rect_vender_capullos = rect_export = None
 rect_salida_habitacion = rect_basura_habitacion = rect_taxi_capullos_habitacion = None
@@ -1103,12 +1185,13 @@ class Renderizador:
 
     def dibujar_granja(self, estado: EstadoJuego):
         s, r = self.superficie, self.recursos
+        dic = estado.diccionario
         s.blit(r.fondo, (0, 0))
-        s.blit(self._texto("MAP"),   sp(845, 240))
-        s.blit(self._texto("FARM"),  sp(843, 327))
-        s.blit(self._texto("WORMS"), sp(830, 410))
-        s.blit(self._texto("SHOP"),  sp(842, 490))
-        s.blit(self._texto("MILL"),  sp(845, 575))
+        s.blit(self._texto(dic["MAP"]),   sp(845, 240))
+        s.blit(self._texto(dic["FARM"]),  sp(843, 327))
+        s.blit(self._texto(dic["WORMS"]), sp(830, 410))
+        s.blit(self._texto(dic["SHOP"]),  sp(842, 490))
+        s.blit(self._texto(dic["MILL"]),  sp(845, 575))
 
         s.blit(r.tiempobar, (TIX, TIY))
         calendar = time.ctime(time.time())
@@ -1116,7 +1199,7 @@ class Renderizador:
 
         s.blit(self._texto(f"{round(estado.dinero)}$"),       sp(250, 65))
         s.blit(self._texto(f"{len(estado.semillas)}"), sp(590, 65))
-        s.blit(self._texto(f"{len(estado.cajas)} box"),sp(420, 65))
+        s.blit(self._texto(f"{len(estado.cajas)} {dic['box']}"),sp(420, 65))
 
         for parcela in estado.parcelas:
             parcela.dibujar(s, r)
@@ -1129,61 +1212,61 @@ class Renderizador:
 
     def dibujar_tienda(self, estado: EstadoJuego):
         s = self.superficie
+        dic = estado.diccionario
         s.blit(self.recursos.fondo_tienda, (0, 0))
-        s.blit(self._texto1(f"Sell({PRECIO_VENTA_HOJA}$)"),  sp(230,  70))
-        s.blit(self.fuente2.render("Leaves",    True, (30, 100, 30)),      sp(225,  95))
-        s.blit(self._texto1(f"Sell({PRECIO_CAPULLO}$)"),     sp(420,  70))
-        s.blit(self.fuente2.render("Cocoons",   True, (250, 250, 250)),    sp(400,  95))
-        s.blit(self._texto1("Export"),                        sp(620,  70))
-        s.blit(self.fuente2.render("Silk Reels",True, (50, 0, 100)),       sp(590,  95))
-        s.blit(self._texto2(f"Seeds({PRECIO_SEMILLA}$)"),    sp(425, 330))
-        s.blit(self.fuente.render("Its The",    True, (0, 0, 0)),          sp(150, 270))
-        s.blit(self.fuente1.render("Silk",      True, (50, 0, 100)),       sp(120, 290))
-        s.blit(self.fuente.render(f"Season({PRECIO_GUSANO}$)", True, (0,0,0)), sp(155, 290))
-        s.blit(self.fuente.render("Paint", True, (100, 0, 0)), sp(670, 360))
-        s.blit(self.fuente.render("By", True, (0, 100, 0)), sp(725, 360))
-        s.blit(self.fuente.render(f"La Colora", True, (0, 0, 150)), sp(670, 380))
+        s.blit(self._texto1(f"{dic['Sell']}({PRECIO_VENTA_HOJA}$)"),  sp(230,  70))
+        s.blit(self.fuente2.render(dic["Leaves"],    True, (30, 100, 30)),      sp(225,  95))
+        s.blit(self._texto1(f"{dic['Sell']}({PRECIO_CAPULLO}$)"),     sp(420,  70))
+        s.blit(self.fuente2.render(dic["Cocoons"],   True, (250, 250, 250)),    sp(400,  95))
+        s.blit(self._texto1(dic["Export"]),                        sp(620,  70))
+        s.blit(self.fuente2.render(dic["Silk Reels"],True, (50, 0, 100)),       sp(590,  95))
+        s.blit(self._texto2(f"{dic['Seeds']}({PRECIO_SEMILLA}$)"),    sp(425, 330))
+        s.blit(self.fuente.render(dic["Its The"],    True, (0, 0, 0)),          sp(150, 270))
+        s.blit(self.fuente1.render(dic["Silk"],      True, (50, 0, 100)),       sp(120, 290))
+        s.blit(self.fuente.render(f"{dic['Season']}({PRECIO_GUSANO}$)", True, (0,0,0)), sp(155, 290))
+        s.blit(self.fuente.render(dic["Paint"], True, (100, 0, 0)), sp(670, 360))
+        s.blit(self.fuente.render(dic["By"], True, (0, 100, 0)), sp(725, 360))
+        s.blit(self.fuente.render(dic["La Colora"], True, (0, 0, 150)), sp(670, 380))
         s.blit(self.fuente.render(f"({COLOR_PRECIO}$)", True, (0, 0, 0)), sp(750, 380))
 
-        s.blit(self._texto1("Seeds"),      sp(180, 640))
-        s.blit(self._texto1("Leaves"),     sp(360, 640))
-        s.blit(self._texto1("Cocoons"),    sp(530, 640))
-        s.blit(self._texto1("Silk Reels"), sp(710, 640))
+        s.blit(self._texto1(dic["Seeds"]),      sp(180, 640))
+        s.blit(self._texto1(dic["Leaves"]),     sp(360, 640))
+        s.blit(self._texto1(dic["Cocoons"]),    sp(530, 640))
+        s.blit(self._texto1(dic["Silk Reels"]), sp(710, 640))
 
         s.blit(self._texto(f"{round(estado.dinero)}$"),           sp(840,  40))
         s.blit(self._texto(f"{len(estado.semillas)}"),     sp(200, 675))
-        s.blit(self._texto(f"{len(estado.cajas)} box"),    sp(357, 675))
-        s.blit(self._texto(f"{estado.capullos} Kg"),       sp(540, 675))
+        s.blit(self._texto(f"{len(estado.cajas)} {dic['box']}"),    sp(357, 675))
+        s.blit(self._texto(f"{estado.capullos} {dic['Kg']}"),       sp(540, 675))
         reels = estado.sedas_blanc + estado.sedas_roja + estado.sedas_azul + estado.sedas_amar
-        s.blit(self._texto(f"{reels} reels"), sp(725, 675))
+        s.blit(self._texto(f"{reels} {dic['reels']}"), sp(725, 675))
 
         x, y = 552, 250
-        s.blit(self._nastext2(f"Exports :"), sp(x, y))
+        s.blit(self._nastext2(dic["Exports :"]), sp(x, y))
         for i, exp in enumerate(estado.export_rects.delayers):
             if exp.exportado:
                 c = y + (i + 1) * 30
                 exp_text = ex.get_exp_tiempo(exp.exportado_en, exp.delay)
                 s.blit(self._nastext2(f"{exp_text} {exp.lugar}"), sp(x, c))
                 s.blit(self._nastext2(f"({round(exp.dueda)}$)"), sp(x, c + 13))
-                
-
-                
+                               
 
     def dibujar_taller(self, estado: EstadoJuego, sonidos: GestorSonido):
         s, r = self.superficie, self.recursos
+        dic = estado.diccionario
         s.blit(r.fondo_taller, (0, 0))
-        s.blit(self._texto("Back To The Farm"),            sp( 70, 35))
+        s.blit(self._texto(dic["Back To The Farm"]),            sp( 70, 35))
         s.blit(self._texto(f"{round(estado.dinero)}$"),           sp(680, 34))
-        s.blit(self._texto(f"{len(estado.cajas_taller)} box"), sp(780, 34))
-        s.blit(self._texto(f"{estado.colorado.hilo_count} reel"), sp(870, 34))
+        s.blit(self._texto(f"{len(estado.cajas_taller)} {dic['box']}"), sp(780, 34))
+        s.blit(self._texto(f"{estado.colorado.hilo_count} {dic['reel']}"), sp(870, 34))
 
         s.blit(self._texto(f"{estado.sedas_blanc}"), sp(300, 35))
         s.blit(self._texto(f"{estado.sedas_roja}"), sp(395, 35))
         s.blit(self._texto(f"{estado.sedas_azul}"), sp(485, 35))
         s.blit(self._texto(f"{estado.sedas_amar}"), sp(575, 35))
 
-        estado.caldera.dibujar(s, r, self)
-        estado.rueca.dibujar(s, r, sonidos, self)
+        estado.caldera.dibujar(s, r, self, estado.diccionario)
+        estado.rueca.dibujar(s, r, sonidos, self, estado.diccionario)
         estado.colorado.dibujar(s, r, self.fuente)
         
         for caja in estado.cajas_taller:
@@ -1194,12 +1277,13 @@ class Renderizador:
 
     def dibujar_habitacion(self, estado: EstadoJuego):
         s, r = self.superficie, self.recursos
+        dic = estado.diccionario
         s.blit(r.fondo_habitacion, (0, 0))
-        s.blit(self._texto("Back To The Farm"),             sp( 85,  60))
+        s.blit(self._texto(dic["Back To The Farm"]),             sp( 85,  60))
         s.blit(self._texto(f"{round(estado.dinero)}$"),            sp(440,  62))
-        s.blit(self._texto(f"{len(estado.hojas)} leaves"),  sp(570,  60))
-        s.blit(self._texto(f"{len(estado.gusanos)} boxes"), sp(700,  60))
-        s.blit(self._texto(f"{estado.capullos} Kg"),        sp(840,  60))
+        s.blit(self._texto(f"{len(estado.hojas)} {dic['leaves']}"),  sp(570,  60))
+        s.blit(self._texto(f"{len(estado.gusanos)} {dic['boxes']}"), sp(700,  60))
+        s.blit(self._texto(f"{estado.capullos} {dic['Kg']}"),        sp(840,  60))
 
         for h in estado.hojas:
             if not h.arrastrando:
@@ -1215,40 +1299,54 @@ class Renderizador:
         if estado.gusano_info is not None:
             g = estado.gusano_info
             s.blit(r.bar, sp(170, 390))
-            s.blit(self._texto("Age"),    sp(290, 605))
-            s.blit(self._texto("Health"), sp(460, 605))
-            s.blit(self._texto("Hunger"), sp(625, 605))
+            s.blit(self._texto(dic["Age"]),    sp(290, 605))
+            s.blit(self._texto(dic["Health"]), sp(460, 605))
+            s.blit(self._texto(dic["Hunger"]), sp(625, 605))
 
-            nombres_edad = {0: "Newborn", 1: "Small", 2: "Young", 3: "Old", 4: "Cocoon"}
+            nombres_edad = {0: dic["Newborn"], 1: dic["Small"], 2: dic["Young"], 3: dic["Old"], 4: dic["Cocoon"]}
             texto_edad = nombres_edad.get(g.edad, "?")
             if g.vivo:
-                texto_salud = "Healthy" if g.salud >= 80 else ("Fine" if g.salud >= 20 else "Damaged")
+                texto_salud = dic["Healthy"] if g.salud >= 80 else (dic["Fine"] if g.salud >= 20 else dic["Damaged"])
             else:
-                texto_salud = "Dead"
-            texto_hambre = "Full" if g.hambre <= 20 else ("Hungry" if g.hambre <= 80 else "Starving")
+                texto_salud = dic["Dead"]
+            texto_hambre = dic["Full"] if g.hambre <= 20 else (dic["Hungry"] if g.hambre <= 80 else dic["Starving"])
 
             s.blit(self._texto(texto_edad),   sp(300, 630))
             s.blit(self._texto(texto_salud),  sp(470, 630))
             s.blit(self._texto(texto_hambre), sp(630, 630))
 
-    def dibujar_config(self, sonidos: GestorSonido):
+    def dibujar_config(self, sonidos: GestorSonido, estado: EstadoJuego):
         s, r = self.superficie, self.recursos
+        dic = estado.diccionario
         d,  dd = sw(15), sh(43)
         s.blit(r.fondo_config, sp(200, 100))
+        s.blit(self._texto(dic["Back"], color=(0, 0, 0)), sp(695, 345))
+        s.blit(self.fuente4.render(dic["Save & Quit"], True, (0, 0, 0)), sp(580, 345))
         s.blit(r.sonido_on if sonidos.sonido_activado else r.sonido_off,
                (rect_toggle_sonido.x - d, rect_toggle_sonido.y - dd))
         s.blit(r.musica_on if sonidos.musica_activada else r.musica_off,
                (rect_toggle_musica.x - d, rect_toggle_musica.y - dd))
 
+        s.blit(self._texto(dic["FPS: "], color=(0, 0, 0)), sp(470, 155))
+        for con in estado.configs.fpslist:
+            con.dibujar(s, r, self._texto)
+
+        s.blit(self._texto(dic["Language: "], color=(0, 0, 0)), sp(470, 200))
+        for con in estado.configs.langlist:
+            con.dibujar(s, r, self._texto)
+        
+        s.blit(self._texto(dic["Account: "], color=(0, 0, 0)), sp(470, 295))
+        s.blit(self._texto(f"{ARCH}", color=(0, 0, 0)), sp(550, 295))
 
     def dibujar_export(self, estado: EstadoJuego):
         s, r = self.superficie, self.recursos
+        dic = estado.diccionario
         s.blit(r.export, (0, 0))
-        s.blit(self.nastaliq.render("Export By", True, (0, 0, 0)), sp(37, 225))
-        s.blit(self.nastaliq.render("Click The Coins", True, (0, 0, 0)), sp(24, 255))
-        s.blit(self.nastaliq.render("Local  Merchant", True, (200, 200, 0)), sp(230, 215))
-        s.blit(self.nastaliq.render("Royal  Company", True, (200, 0, 0)), sp(475, 215))
-        s.blit(self.nastaliq.render("Puerto  De  Barcelona", True, (0, 0, 200)), sp(700, 215))
+        s.blit(self.nastaliq.render(dic["Export By"], True, (0, 0, 0)), sp(37, 225))
+        s.blit(self.nastaliq.render(dic["Click The Coins"], True, (0, 0, 0)), sp(24, 255))
+        s.blit(self.nastaliq.render(dic["Local  Merchant"], True, (200, 200, 0)), sp(230, 215))
+        s.blit(self.nastaliq.render(dic["Royal  Company"], True, (200, 0, 0)), sp(475, 215))
+        s.blit(self.nastaliq.render(dic["Puerto  De  Barcelona"], True, (0, 0, 200)), sp(700, 215))
 
         s.blit(self._texto(f"{round(estado.dinero)}$"), sp(205, 36))
         s.blit(self._texto(f"{estado.sedas_blanc}"), sp(355, 36))
@@ -1256,12 +1354,12 @@ class Renderizador:
         s.blit(self._texto(f"{estado.sedas_azul}"), sp(640, 36))
         s.blit(self._texto(f"{estado.sedas_amar}"), sp(785, 36))
 
-        s.blit(self._nastext(f"Maximum  {ex.LOCAL_MAX}  Reels"), sp(230, 255))
-        s.blit(self._nastext(f"Immediate  Payment"), sp(220, 275))
-        s.blit(self._nastext(f"Min :  {ex.ROYAL_MIN},     Max :  {ex.ROYAL_MAX}    Reels"), sp(455, 255))
-        s.blit(self._nastext(f"{round(ex.ROYAL_DELAY / 3600)}   Hours  To  Pay  (''Single'')"), sp(450, 275))
-        s.blit(self._nastext(f"Deliver  Cost  {ex.DELIV_COST}  +  {ex.DELIV_PER} Per  Reel"), sp(670, 255))
-        s.blit(self._nastext(f"{round(ex.PORT_DELAY / 3600)}   Hours  To  Pay"), sp(720, 275))
+        s.blit(self._nastext(f"{dic['Maximum']}  {ex.LOCAL_MAX}  {dic['Reels']}"), sp(230, 255))
+        s.blit(self._nastext(dic["Immediate  Payment"]), sp(220, 275))
+        s.blit(self._nastext(f"{dic['Min']} :  {ex.ROYAL_MIN},     {dic['Max']} :  {ex.ROYAL_MAX}    {dic['Reels']}"), sp(455, 255))
+        s.blit(self._nastext(f"{round(ex.ROYAL_DELAY / 3600)}   {dic['Hours To Pay']}  (''{dic['Single']}'')"), sp(450, 275))
+        s.blit(self._nastext(f"{dic['Deliver Cost']}  {ex.DELIV_COST}  +  {ex.DELIV_PER} {dic['Per Reel']}"), sp(670, 255))
+        s.blit(self._nastext(f"{round(ex.PORT_DELAY / 3600)}   {dic['Hours To Pay']}"), sp(720, 275))
 
         estado.precio_sedas.dibujar(s, r, self.nastaliqgrande, self.nastaliq)
 
@@ -1402,12 +1500,23 @@ class ManejadorEntrada:
         estado.export_rects.Exportar(estado, pos, sonidos)
     
     def _click_config(self, pos, estado, sonidos):
+        global corriendo
+        if rect_quit.collidepoint(pos):
+            sonidos.reproducir("click"); guardar_juego(estado, sonidos); corriendo = False
+
         if rect_toggle_sonido.collidepoint(pos):
             sonidos.sonido_activado = not sonidos.sonido_activado; sonidos.reproducir("click")
         elif rect_toggle_musica.collidepoint(pos):
             sonidos.reproducir("click"); sonidos.musica_activada = not sonidos.musica_activada
         elif rect_atras.collidepoint(pos):
             estado.config_abierta = False; sonidos.reproducir("click")
+
+        for con in estado.configs.fpslist:
+            if con.rect.collidepoint(pos):
+                estado.fps = con.value; sonidos.reproducir("click"); return
+        for con in estado.configs.langlist:
+            if con.rect.collidepoint(pos):
+                estado.lang = con.value; sonidos.reproducir("click"); return
 
     def _click_granja(self, pos, estado, sonidos):
         if rect_puerta_habitacion.collidepoint(pos):
@@ -1580,6 +1689,7 @@ class ManejadorEntrada:
 # ---------------------------------------------------------------------------
 
 def principal():
+    global corriendo
     pygame.init()
     pygame.font.init()
     try:
@@ -1591,6 +1701,7 @@ def principal():
     pygame.display.set_caption("La Granja De Seda")
 
     # Initialise scale-dependent constants now that we know the display size
+    estado = EstadoJuego()
     tallerpy.init_scale(ANCHO_PANTALLA, ALTO_PANTALLA)
     ex.init_scale(ANCHO_PANTALLA, ALTO_PANTALLA)
     _rebuild_scaled_constants()
@@ -1605,7 +1716,6 @@ def principal():
     sonidos.sonido_activado = datos_guardados.get("sonido", True)
     sonidos.musica_activada  = datos_guardados.get("musica", True)
 
-    estado = EstadoJuego()
     estado.construir_desde_guardado(datos_guardados)
 
     renderizador = Renderizador(pantalla, recursos)
@@ -1626,13 +1736,20 @@ def principal():
                 manejador.manejar_soltar(estado, sonidos)
 
         delta = reloj.get_time() / 1000.0
-
+        
         #Actualizar
+        estado.actualizar_lang()
+
+        for con in estado.configs.fpslist:
+            con.actualizar(estado)
+        for con in estado.configs.langlist:
+            con.actualizar(estado)
+
         estado.precio_sedas.Apreciar(ex.PRECIO_TIEMPO)
         estado.export_rects.actualizar(estado, sonidos)
 
         estado.caldera.actualizar(sonidos)
-        estado.rueca.actualizar()
+        estado.rueca.actualizar(estado)
         for parcela in estado.parcelas:
             parcela.actualizar(sonidos)
         for gusano in estado.gusanos:
@@ -1653,9 +1770,9 @@ def principal():
             renderizador.dibujar_granja(estado)
 
         if estado.config_abierta:
-            renderizador.dibujar_config(sonidos)
+            renderizador.dibujar_config(sonidos, estado)
 
-        reloj.tick(FPS)
+        reloj.tick(estado.fps)
         pygame.display.update()
 
 

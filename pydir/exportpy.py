@@ -249,7 +249,7 @@ class ExportRects:
 
             x = sw(185) + col * sw(245)
             y = sh(325) + row * sh(95)
-            rect = pygame.Rect(x, y, 45, 40)
+            rect = pygame.Rect(x, y, sw(45), sh(40))
             self.rects.append(rect)
 
     def _get_dict(self):

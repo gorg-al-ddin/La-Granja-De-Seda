@@ -1,0 +1,252 @@
+﻿{
+    "Eng": {
+        "Is Not Cooking":  "Is Not Cooking",
+        "Until Cook":      "Until Cook",
+        "Until Burn!":     "Until Burn!",
+        "Is Not Spinning": "Is Not Spinning",
+        "Until Spinn":     "Until Spinn",
+        "Hours!":          "Hours!",
+        "Spinned":         "Spinned",
+    
+
+        "MAP":   "MAP",
+        "FARM":  "FARM",
+        "WORMS": "WORMS",
+        "SHOP":  "SHOP",
+        "MILL":  "MILL",
+        "box":   "box",
+        "boxes": "boxes",
+    
+
+        "Leaves":     "Leaves",
+        "leaves":     "leaves",
+        "Cocoons":    "Cocoons",
+        "Silk Reels": "Silk Reels",
+        "Sell":       "Sell",
+        "Export":     "Export",
+        "Seeds":      "Seeds",
+        "Its The":    "Its The",
+        "Silk":       "Silk",
+        "Season":     "Season",
+        "Paint":      "Paint",
+        "By":         "By",
+        "La Colora":  "La Colora",
+        "Kg":         "Kg",
+        "reel":       "reel",
+        "reels":      "reels",
+    
+
+        "Exports :":        "Exports :",
+        "Back To The Farm": "Back To The Farm",
+
+
+        "Age":    "Age",
+        "Health": "Health",
+        "Hunger": "Hunger",
+    
+        
+        "Back":        "Back",
+        "Save & Quit": "Save & Quit",
+        "FPS: ":       "FPS: ",
+        "Language: ":  "Language: ",
+        "Account: ":   "Account: ",
+    
+        
+        "Export By":            "Export By",
+        "Click The Coins":      "Click The Coins",
+        "Local  Merchant":      "Local  Merchant",
+        "Royal  Company":       "Royal  Company",
+        "Puerto  De  Barcelona":"Puerto  De  Barcelona",
+        "Maximum":              "Maximum",
+        "Reels":                "Reels",
+        "Immediate  Payment":   "Immediate  Payment",
+        "Min":                  "Min",
+        "Max":                  "Max",
+        "Hours To Pay":         "Hours To Pay",
+        "Single":               "Single",
+        "Deliver Cost":         "Deliver Cost",
+        "Per Reel":             "Per Reel",
+    
+        
+        "Newborn":  "Newborn",
+        "Small":    "Small",
+        "Young":    "Young",
+        "Old":      "Old",
+        "Cocoon":   "Cocoon",
+        "Healthy":  "Healthy",
+        "Fine":     "Fine",
+        "Damaged":  "Damaged",
+        "Dead":     "Dead",
+        "Full":     "Full",
+        "Hungry":   "Hungry",
+        "Starving": "Starving"
+    },
+    
+    "Esp": {
+        
+        "Is Not Cooking":  "No Está Cocinando",
+        "Until Cook":      "Para Cocinar",
+        "Until Burn!":     "Para Quemarse!",
+        "Is Not Spinning": "No Está Hilando",
+        "Until Spinn":     "Para Hilar",
+        "Hours!":          "Horas!",
+        "Spinned":         "Hilado",
+    
+        
+        "MAP":   "MAPA",
+        "FARM":  "GRANJA",
+        "WORMS": "GUSANOS",
+        "SHOP":  "TIENDA",
+        "MILL":  "TALLER",
+        "box":   "caja",
+        "boxes": "cajas",
+    
+        
+        "Leaves":     "Hojas",
+        "leaves":     "hojas",
+        "Cocoons":    "Capullos",
+        "Silk Reels": "Carretes De Seda",
+        "Sell":       "Vender",
+        "Export":     "Exportar",
+        "Seeds":      "Semillas",
+        "Its The":    "Es La",
+        "Silk":       "Seda",
+        "Season":     "Temporada",
+        "Paint":      "Pintar",
+        "By":         "Por",
+        "La Colora":  "La Colora",
+        "Kg":         "Kg",
+        "reel":       "carrete",
+        "reels":      "carretes",
+    
+        
+        "Exports :":        "Exportaciones :",
+        "Back To The Farm": "Volver A La Granja",
+    
+        
+        "Age":    "Edad",
+        "Health": "Salud",
+        "Hunger": "Hambre",
+    
+        
+        "Back":        "Atrás",
+        "Save & Quit": "Guardar y Salir",
+        "FPS: ":       "FPS: ",
+        "Language: ":  "Idioma: ",
+        "Account: ":   "Cuenta: ",
+    
+        
+        "Export By":            "Exportar Por",
+        "Click The Coins":      "Haz Clic En Las Monedas",
+        "Local  Merchant":      "Comerciante  Local",
+        "Royal  Company":       "Compañía  Real",
+        "Puerto  De  Barcelona":"Puerto  De  Barcelona",
+        "Maximum":              "Máximo",
+        "Reels":                "Carretes",
+        "Immediate  Payment":   "Pago  Inmediato",
+        "Min":                  "Mín",
+        "Max":                  "Máx",
+        "Hours To Pay":         "Horas Para Pagar",
+        "Single":               "Único",
+        "Deliver Cost":         "Costo De Entrega",
+        "Per Reel":             "Por Carrete",
+    
+        
+        "Newborn":  "Recién Nacido",
+        "Small":    "Pequeño",
+        "Young":    "Joven",
+        "Old":      "Viejo",
+        "Cocoon":   "Capullo",
+        "Healthy":  "Saludable",
+        "Fine":     "Bien",
+        "Damaged":  "Dañado",
+        "Dead":     "Muerto",
+        "Full":     "Lleno",
+        "Hungry":   "Hambriento",
+        "Starving": "Muriendo De Hambre"
+    },
+    
+    "Han": {
+        
+        "Is Not Cooking":  "Méi Zài Zhǔ",
+        "Until Cook":      "Dào Zhǔ Shú",
+        "Until Burn!":     "Dào Shāo Jiāo!",
+        "Is Not Spinning": "Méi Zài Fǎng Shā",
+        "Until Spinn":     "Dào Fǎng Shā",
+        "Hours!":          "Xiǎoshí!",
+        "Spinned":         "Yǐ Fǎng",
+    
+        
+        "MAP":   "Dìtú",
+        "FARM":  "Nóngchǎng",
+        "WORMS": "Cánchóng",
+        "SHOP":  "Shāngdiàn",
+        "MILL":  "Zuòfāng",
+        "box":   "xiāng",
+        "boxes": "xiāng",
+    
+        
+        "Leaves":     "Yèzi",
+        "leaves":     "yèzi",
+        "Cocoons":    "Jiǎn",
+        "Silk Reels": "Sī Xiàn Juǎn",
+        "Sell":       "Mài",
+        "Export":     "Chūkǒu",
+        "Seeds":      "Zhǒngzi",
+        "Its The":    "Zhè Shì",
+        "Silk":       "Sī",
+        "Season":     "Jìjié",
+        "Paint":      "Rǎnsè",
+        "By":         "Yóu",
+        "La Colora":  "La Colora",
+        "Kg":         "Kg",
+        "reel":       "juǎn",
+        "reels":      "juǎn",
+    
+        
+        "Exports :":        "Chūkǒu :",
+        "Back To The Farm": "Huí Nóngchǎng",
+    
+        
+        "Age":    "Niánlíng",
+        "Health": "Jiànkāng",
+        "Hunger": "Jī'è",
+    
+       
+        "Back":        "Fǎnhuí",
+        "Save & Quit": "Bǎocún Bìng Tuìchū",
+        "FPS: ":       "FPS: ",
+        "Language: ":  "Yǔyán: ",
+        "Account: ":   "Zhànghu: ", 
+    
+       
+        "Export By":            "Chūkǒu Yóu",
+        "Click The Coins":      "Diǎnjī Yìngbì",
+        "Local  Merchant":      "Běndì  Shāngrén",
+        "Royal  Company":       "Huángjiā  Gōngsī",
+        "Puerto  De  Barcelona":"Bāsàiluóná  Gǎngkǒu",
+        "Maximum":              "Zuìdà",
+        "Reels":                "Juǎn",
+        "Immediate  Payment":   "Lìjí  Fùkuǎn",
+        "Min":                  "Zuìxiǎo",
+        "Max":                  "Zuìdà",
+        "Hours To Pay":         "Xiǎoshí Hòu Fùkuǎn",
+        "Single":               "Dāncì",
+        "Deliver Cost":         "Sòng Huò Fèi",
+        "Per Reel":             "Měi Juǎn",
+    
+    
+        "Newborn":  "Xīnshēng",
+        "Small":    "Xiǎo",
+        "Young":    "Nián Qīng",
+        "Old":      "Lǎo",
+        "Cocoon":   "Jiǎn",
+        "Healthy":  "Jiànkāng",
+        "Fine":     "Hái Kěyǐ",
+        "Damaged":  "Shòushāng",
+        "Dead":     "Sǐ Le",
+        "Full":     "Bǎo",
+        "Hungry":   "È Le",
+        "Starving": "Jī'è Zhìsǐ"
+    }
+}
