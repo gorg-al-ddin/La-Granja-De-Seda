@@ -11,7 +11,7 @@ import tallerpy
 # ---------------------------------------------------------------------------
 BASE_W, BASE_H = 950, 730
 
-ANCHO_PANTALLA, ALTO_PANTALLA = 950, 730
+ANCHO_PANTALLA, ALTO_PANTALLA = 1024, 768
 FPS = 15
 ARCHIVO_GUARDADO = "saves/guardado.json"
 
@@ -387,6 +387,7 @@ class GestorRecursos:
         self.muerto = cargar_imagen("assets/muerto.png",(WW, WH), alfa=True)
 
         self.bar   = cargar_imagen("assets/bar.png",   (sw(630), sh(530)), alfa=True)
+        
         self.caja  = cargar_imagen("assets/caja.png",  (CW, CH),           alfa=True)
         self.caja1 = cargar_imagen("assets/caja1.png", (CW, CH),           alfa=True)
 
@@ -394,6 +395,8 @@ class GestorRecursos:
         self.sonido_off = cargar_imagen("assets/sonido off.png", (btn_w, btn_h), alfa=True)
         self.musica_on  = cargar_imagen("assets/musica on.png",  (btn_w, btn_h), alfa=True)
         self.musica_off = cargar_imagen("assets/musica off.png", (btn_w, btn_h), alfa=True)
+
+        
 
 
 # ---------------------------------------------------------------------------
