@@ -5,70 +5,172 @@ import time
 import tallerpy
 
 # ---------------------------------------------------------------------------
-# Constantes
+# Base design resolution — all pixel constants were authored at this size.
+# Change ANCHO_PANTALLA / ALTO_PANTALLA to run at a different resolution;
+# everything scales automatically.
 # ---------------------------------------------------------------------------
+BASE_W, BASE_H = 950, 730
 
 ANCHO_PANTALLA, ALTO_PANTALLA = 950, 730
 FPS = 15
 ARCHIVO_GUARDADO = "saves/guardado.json"
 
-# Umbrales de crecimiento en segundos
-CRECER_ETAPA1 = 60    # 1 minuto
-CRECER_ETAPA2 = 300   # 5 minutos
-CRECER_MADURO = 600   # 10 minutos
+# ---------------------------------------------------------------------------
+# Scale helpers
+# ---------------------------------------------------------------------------
 
-GRECER_ESTAPA1 = 600    # 10 minutes  → stage 1 (small worm)
-GRECER_ESTAPA2 = 3600   # 1 hour      → stage 2 (medium worm)
-GRECER_ESTAPA3 = 7200   # 2 hours     → stage 3 (large worm)
-GRECER_MADURO  = 10800  # 3 hours     → stage 4 (cocoon)
+def sx():
+    """Horizontal scale: screen / design."""
+    return ANCHO_PANTALLA / BASE_W
 
-ALIMENTAR_REDUCCION = 25  # cuánto baja hambre al dar una hoja
+def sy():
+    """Vertical scale: screen / design."""
+    return ALTO_PANTALLA / BASE_H
 
-TASA1 = 0.027
-TASA2 = 0.055
-TASA3 = 0.111
+def sp(px, py):
+    """Scale a design-space (x, y) point to screen pixels."""
+    return int(px * sx()), int(py * sy())
+
+def sw(w):
+    return int(w * sx())
+
+def sh(h):
+    return int(h * sy())
+
+def pct(fx, fy):
+    """Position as fraction of screen: pct(0.5, 0.5) → centre."""
+    return int(fx * ANCHO_PANTALLA), int(fy * ALTO_PANTALLA)
+
+def pct_rect(fx, fy, fw, fh):
+    """pygame.Rect from fractions of screen size."""
+    return pygame.Rect(
+        int(fx * ANCHO_PANTALLA),
+        int(fy * ALTO_PANTALLA),
+        int(fw * ANCHO_PANTALLA),
+        int(fh * ALTO_PANTALLA),
+    )
+
+# ---------------------------------------------------------------------------
+# Timing / game-logic constants (unchanged)
+# ---------------------------------------------------------------------------
+CRECER_ETAPA1 = 60
+CRECER_ETAPA2 = 300
+CRECER_MADURO = 600
+
+GRECER_ESTAPA1 = 600
+GRECER_ESTAPA2 = 3600
+GRECER_ESTAPA3 = 7200
+GRECER_MADURO  = 10800
+
+ALIMENTAR_REDUCCION = 25
+
+TASA1  = 0.027
+TASA2  = 0.055
+TASA3  = 0.111
 LIMITE = 0.111
 
-WORMSIZEX, WORMSIZEY = 167, 140
-
-PRECIO_SEMILLA = 2
-PRECIO_VENTA_HOJA = 1
-PRECIO_GUSANO = 20
-MAX_SEMILLAS = 14
-MAX_CAJAS = 30
-MAX_HOJAS = 27
-MAX_GUSANOS = 20
-
-PRECIO_CAPULLO = 6
-
-COSTO_BASE_TALLER = 15
+PRECIO_SEMILLA     = 2
+PRECIO_VENTA_HOJA  = 1
+PRECIO_GUSANO      = 20
+MAX_SEMILLAS       = 14
+MAX_CAJAS          = 30
+MAX_HOJAS          = 27
+MAX_GUSANOS        = 20
+PRECIO_CAPULLO     = 6
+COSTO_BASE_TALLER  = 15
 PRECIO_TALLER_POR_CAJA = 3
 
+# ---------------------------------------------------------------------------
+# Worm sprite size  (scale from design values)
+# ---------------------------------------------------------------------------
+_WORMSIZEX_BASE, _WORMSIZEY_BASE = 167, 140
+
+def get_worm_size():
+    return sw(_WORMSIZEX_BASE), sh(_WORMSIZEY_BASE)
+
+# ---------------------------------------------------------------------------
+# Grid layout constants (design-space; scaled at runtime via sp / sw / sh)
+# ---------------------------------------------------------------------------
 COLS_PARCELAS, FILAS_PARCELAS = 4, 6
-ORIGEN_X_PARCELA, ORIGEN_Y_PARCELA = 105, 165
-ESPACIO_X_PARCELA, ESPACIO_Y_PARCELA = 71, 74
+_ORIGEN_X_PARCELA, _ORIGEN_Y_PARCELA = 105, 165
+_ESPACIO_X_PARCELA, _ESPACIO_Y_PARCELA = 71, 74
 
-ORIGEN_X_SEMILLA, ORIGEN_Y_SEMILLA = 460, 205
-ESPACIO_X_SEMILLA, ESPACIO_Y_SEMILLA = 45, 50
+_ORIGEN_X_SEMILLA, _ORIGEN_Y_SEMILLA = 460, 205
+_ESPACIO_X_SEMILLA, _ESPACIO_Y_SEMILLA = 45, 50
 
-ORIGEN_X_CAJA, ORIGEN_Y_CAJA = 460, 370
-ESPACIO_X_CAJA, ESPACIO_Y_CAJA = 50, 50
+_ORIGEN_X_CAJA, _ORIGEN_Y_CAJA = 460, 370
+_ESPACIO_X_CAJA, _ESPACIO_Y_CAJA = 50, 50
 
-ORIGEN_X_HOJAS, ORIGEN_Y_HOJAS = 100, 160
-ESPACIO_X_HOJAS, ESPACIO_Y_HOJAS = 40, 40
+_ORIGEN_X_HOJAS, _ORIGEN_Y_HOJAS = 100, 160
+_ESPACIO_X_HOJAS, _ESPACIO_Y_HOJAS = 40, 40
 HOJAS_POR_COL = 9
 
-ORIGEN_X_GUSANO, ORIGEN_Y_GUSANO = 275, 158
-ESPACIO_X_GUSANO, ESPACIO_Y_GUSANO = 110, 120
-
-TIJERAS_INICIO = (810, 60)
-
-POSICIONES_GUSANO = [
+# Worm home positions in design space
+_POSICIONES_GUSANO_BASE = [
     (275, 158), (380, 158), (480, 158), (580, 158), (685, 158),
     (275, 260), (380, 260), (480, 260), (580, 260), (685, 260),
     (275, 365), (380, 365), (480, 365), (580, 365), (685, 365),
     (275, 470), (380, 470), (480, 470), (580, 473), (682, 473),
 ]
+
+_TIJERAS_INICIO_BASE = (810, 60)
+
+# Scaled versions (rebuilt after display init)
+POSICIONES_GUSANO = _POSICIONES_GUSANO_BASE  # patched below
+TIJERAS_INICIO    = _TIJERAS_INICIO_BASE      # patched below
+
+# Scaled origin/spacing (computed once after display init)
+ORIGEN_X_PARCELA  = _ORIGEN_X_PARCELA
+ORIGEN_Y_PARCELA  = _ORIGEN_Y_PARCELA
+ESPACIO_X_PARCELA = _ESPACIO_X_PARCELA
+ESPACIO_Y_PARCELA = _ESPACIO_Y_PARCELA
+
+ORIGEN_X_SEMILLA  = _ORIGEN_X_SEMILLA
+ORIGEN_Y_SEMILLA  = _ORIGEN_Y_SEMILLA
+ESPACIO_X_SEMILLA = _ESPACIO_X_SEMILLA
+ESPACIO_Y_SEMILLA = _ESPACIO_Y_SEMILLA
+
+ORIGEN_X_CAJA  = _ORIGEN_X_CAJA
+ORIGEN_Y_CAJA  = _ORIGEN_Y_CAJA
+ESPACIO_X_CAJA = _ESPACIO_X_CAJA
+ESPACIO_Y_CAJA = _ESPACIO_Y_CAJA
+
+ORIGEN_X_HOJAS  = _ORIGEN_X_HOJAS
+ORIGEN_Y_HOJAS  = _ORIGEN_Y_HOJAS
+ESPACIO_X_HOJAS = _ESPACIO_X_HOJAS
+ESPACIO_Y_HOJAS = _ESPACIO_Y_HOJAS
+
+
+def _rebuild_scaled_constants():
+    """Re-compute all runtime-scaled constants after the display is set up."""
+    global POSICIONES_GUSANO, TIJERAS_INICIO
+    global ORIGEN_X_PARCELA, ORIGEN_Y_PARCELA, ESPACIO_X_PARCELA, ESPACIO_Y_PARCELA
+    global ORIGEN_X_SEMILLA, ORIGEN_Y_SEMILLA, ESPACIO_X_SEMILLA, ESPACIO_Y_SEMILLA
+    global ORIGEN_X_CAJA,    ORIGEN_Y_CAJA,    ESPACIO_X_CAJA,    ESPACIO_Y_CAJA
+    global ORIGEN_X_HOJAS,   ORIGEN_Y_HOJAS,   ESPACIO_X_HOJAS,   ESPACIO_Y_HOJAS
+
+    POSICIONES_GUSANO = [sp(x, y) for x, y in _POSICIONES_GUSANO_BASE]
+    TIJERAS_INICIO    = sp(*_TIJERAS_INICIO_BASE)
+
+    ORIGEN_X_PARCELA  = sw(_ORIGEN_X_PARCELA)
+    ORIGEN_Y_PARCELA  = sh(_ORIGEN_Y_PARCELA)
+    ESPACIO_X_PARCELA = sw(_ESPACIO_X_PARCELA)
+    ESPACIO_Y_PARCELA = sh(_ESPACIO_Y_PARCELA)
+
+    ORIGEN_X_SEMILLA  = sw(_ORIGEN_X_SEMILLA)
+    ORIGEN_Y_SEMILLA  = sh(_ORIGEN_Y_SEMILLA)
+    ESPACIO_X_SEMILLA = sw(_ESPACIO_X_SEMILLA)
+    ESPACIO_Y_SEMILLA = sh(_ESPACIO_Y_SEMILLA)
+
+    ORIGEN_X_CAJA  = sw(_ORIGEN_X_CAJA)
+    ORIGEN_Y_CAJA  = sh(_ORIGEN_Y_CAJA)
+    ESPACIO_X_CAJA = sw(_ESPACIO_X_CAJA)
+    ESPACIO_Y_CAJA = sh(_ESPACIO_Y_CAJA)
+
+    ORIGEN_X_HOJAS  = sw(_ORIGEN_X_HOJAS)
+    ORIGEN_Y_HOJAS  = sh(_ORIGEN_Y_HOJAS)
+    ESPACIO_X_HOJAS = sw(_ESPACIO_X_HOJAS)
+    ESPACIO_Y_HOJAS = sh(_ESPACIO_Y_HOJAS)
 
 
 # ---------------------------------------------------------------------------
@@ -76,7 +178,7 @@ POSICIONES_GUSANO = [
 # ---------------------------------------------------------------------------
 
 def posicion_grilla(indice, origen_x, origen_y, espacio_x, espacio_y, por_col):
-    col = indice // por_col
+    col  = indice // por_col
     fila = indice % por_col
     return origen_x + col * espacio_x, origen_y + fila * espacio_y
 
@@ -96,9 +198,9 @@ class Parcela:
         self.sembrada_en: float | None = None
         self.sonido_maduro_reproducido = False
         self.arrastrando = False
-        self.rect = pygame.Rect(x, y, 25, 25)
-        self.campo = pygame.Rect(x, y, 55, 65)
-        self.rect_caja = pygame.Rect(x, y, 40, 35)
+        self.rect      = pygame.Rect(x, y, sw(25), sh(25))
+        self.campo     = pygame.Rect(x, y, sw(55), sh(65))
+        self.rect_caja = pygame.Rect(x, y, sw(40), sh(35))
 
     def actualizar(self, sonidos):
         if not self.sembrada or self.sembrada_en is None:
@@ -118,17 +220,17 @@ class Parcela:
         if self.etapa == 0 and self.sembrada:
             superficie.blit(recursos.n0, (self.campo.x, self.campo.y))
         elif self.etapa == 1:
-            superficie.blit(recursos.n1, (self.x, self.y - 5))
+            superficie.blit(recursos.n1, (self.x, self.y - sh(5)))
         elif self.etapa == 2:
-            superficie.blit(recursos.n2, (self.x - 20, self.y - 20))
+            superficie.blit(recursos.n2, (self.x - sw(20), self.y - sh(20)))
         elif self.etapa == 3:
-            superficie.blit(recursos.n3, (self.x - 28, self.y - 45))
+            superficie.blit(recursos.n3, (self.x - sw(28), self.y - sh(45)))
 
     def dibujar_como_semilla(self, superficie, recursos):
-        superficie.blit(recursos.semilla, (self.rect.x - 30, self.rect.y - 26))
+        superficie.blit(recursos.semilla, (self.rect.x - sw(30), self.rect.y - sh(26)))
 
     def dibujar_como_caja(self, superficie, recursos):
-        superficie.blit(recursos.hoja, (self.rect_caja.x - 10, self.rect_caja.y - 10))
+        superficie.blit(recursos.hoja, (self.rect_caja.x - sw(10), self.rect_caja.y - sh(10)))
 
     def a_dict(self):
         return {
@@ -145,11 +247,11 @@ class CajaHojas:
     def __init__(self, x, y):
         self.x = x
         self.y = y
-        self.rect = pygame.Rect(x, y, 25, 25)
+        self.rect = pygame.Rect(x, y, sw(25), sh(25))
         self.arrastrando = False
 
     def dibujar(self, superficie, recursos):
-        superficie.blit(recursos.hoja, (self.rect.x - 15, self.rect.y - 15))
+        superficie.blit(recursos.hoja, (self.rect.x - sw(15), self.rect.y - sh(15)))
 
 
 class Gusano:
@@ -157,24 +259,22 @@ class Gusano:
     def __init__(self, x, y):
         self.x = x
         self.y = y
-        self.edad = 0
+        self.edad  = 0
         self.sembrada_en: float | None = None
         self.sonido_maduro_reproducido = False
         self.arrastrando = False
         self.hambre = 50
-        self.tasa = 0
-        self.salud = 100
-        self.tasa = 0
-        self.vivo = True
+        self.tasa   = 0
+        self.salud  = 100
+        self.vivo   = True
         self.capullo = False
-        self.parcela = pygame.Rect(self.x, self.y, 95, 75)
-        self.rect = pygame.Rect(self.x, self.y, 95, 75)
+        self.parcela = pygame.Rect(self.x, self.y, sw(95), sh(75))
+        self.rect    = pygame.Rect(self.x, self.y, sw(95), sh(75))
 
     def actualizar(self, delta, sonidos):
         if self.sembrada_en is None or not self.vivo:
             return
 
-        # --- Growth stages based on elapsed time ---
         ed = time.time() - self.sembrada_en
         if ed > GRECER_ESTAPA1 and self.edad < 1:
             self.edad = 1
@@ -187,12 +287,11 @@ class Gusano:
             self.tasa = TASA3
         if ed > GRECER_MADURO and self.edad < 4:
             self.edad = 4
-            self.tasa = 0  # cocoon stage — stops eating
+            self.tasa = 0
             if not self.sonido_maduro_reproducido:
                 sonidos.reproducir("wormer")
                 self.sonido_maduro_reproducido = True
 
-        # --- Hunger and health (only stages 1-3 eat) ---
         if self.edad in (1, 2, 3):
             self.hambre = min(100, self.hambre + delta * self.tasa)
             if self.hambre >= 100:
@@ -200,17 +299,15 @@ class Gusano:
             if self.salud <= 0:
                 self.vivo = False
 
-        #---------Capullos---------
         if self.edad == 4:
             self.capullo = True
 
     def alimentar(self):
-        """Reduce hambre al soltar una CajaHojas sobre este gusano."""
         self.hambre = max(0, self.hambre - ALIMENTAR_REDUCCION)
 
     def dibujar(self, superficie, recursos):
-        d = self.rect.x - 39
-        dd = self.rect.y - 31
+        d  = self.rect.x - sw(39)
+        dd = self.rect.y - sh(31)
         if self.vivo:
             if self.edad == 0:
                 superficie.blit(recursos.g0, (d, dd))
@@ -244,53 +341,59 @@ class Gusano:
                     superficie.blit(recursos.cap3, (d, dd))
         else:
             superficie.blit(recursos.muerto, (d, dd))
-                    
-                                
+
 
 # ---------------------------------------------------------------------------
 # Gestor de recursos
 # ---------------------------------------------------------------------------
-                                
+
 class GestorRecursos:
     def __init__(self):
         def cargar_imagen(ruta, tamanio=None, alfa=False):
             img = pygame.image.load(ruta).convert_alpha() if alfa else pygame.image.load(ruta)
             return pygame.transform.scale(img, tamanio) if tamanio else img
 
-        w, h = 200, 140
-        self.fondo = cargar_imagen("assets/granja.png", (ANCHO_PANTALLA, ALTO_PANTALLA))
-        self.fondo_tienda = cargar_imagen("assets/tienda.png", (ANCHO_PANTALLA, ALTO_PANTALLA))
-        self.fondo_habitacion = cargar_imagen("assets/habitacion.png", (ANCHO_PANTALLA, ALTO_PANTALLA))
-        self.fondo_taller = cargar_imagen("assets/taller.png", (ANCHO_PANTALLA, ALTO_PANTALLA))
-        self.fondo_config = cargar_imagen("assets/config.png", (600, 300), alfa=True)
+        WW, WH = get_worm_size()
+        CW, CH = tallerpy.CAJA_W, tallerpy.CAJA_H
 
-        self.tijeras = cargar_imagen("assets/shears.png", (80, 80), alfa=True)
-        self.semilla = cargar_imagen("assets/semilla.png", (80, 75), alfa=True)
-        self.n0 = cargar_imagen("assets/nivel0.png", (57, 63))
-        self.n1 = cargar_imagen("assets/nivel1.png", (60, 60), alfa=True)
-        self.n2 = cargar_imagen("assets/nivel2.png", (100, 100), alfa=True)
-        self.n3 = cargar_imagen("assets/nivel3.png", (120, 120), alfa=True)
-        self.hoja = cargar_imagen("assets/hojas.png", (50, 50), alfa=True)
-        self.g0 = cargar_imagen("assets/givel0.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.g1a = cargar_imagen("assets/givel1a.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.g1b = cargar_imagen("assets/givel1b.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.g2a = cargar_imagen("assets/givel2a.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.g2b = cargar_imagen("assets/givel2b.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.g3a = cargar_imagen("assets/givel3a.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.g3b = cargar_imagen("assets/givel3b.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.g1c = cargar_imagen("assets/lleno.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.cap1 = cargar_imagen("assets/capullos1.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.cap2 = cargar_imagen("assets/capullos2.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.cap3 = cargar_imagen("assets/capullos3.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.muerto = cargar_imagen("assets/muerto.png", (WORMSIZEX, WORMSIZEY), alfa = True)
-        self.bar = cargar_imagen("assets/bar.png", (630, 530), alfa = True)
-        self.caja = cargar_imagen("assets/caja.png", (tallerpy.CAJA_W, tallerpy.CAJA_H), alfa = True) 
-        self.caja1 = cargar_imagen("assets/caja1.png", (tallerpy.CAJA_W, tallerpy.CAJA_H), alfa = True)
+        # UI button sprite size (scales with resolution)
+        btn_w, btn_h = sw(200), sh(140)
 
-        self.sonido_on = cargar_imagen("assets/sonido on.png", (w, h), alfa=True)
-        self.sonido_off = cargar_imagen("assets/sonido off.png", (w, h), alfa=True)
-        self.musica_on = cargar_imagen("assets/musica on.png", (w, h), alfa=True)
-        self.musica_off = cargar_imagen("assets/musica off.png", (w, h), alfa=True)
+        self.fondo           = cargar_imagen("assets/granja.png",     (ANCHO_PANTALLA, ALTO_PANTALLA))
+        self.fondo_tienda    = cargar_imagen("assets/tienda.png",     (ANCHO_PANTALLA, ALTO_PANTALLA))
+        self.fondo_habitacion= cargar_imagen("assets/habitacion.png", (ANCHO_PANTALLA, ALTO_PANTALLA))
+        self.fondo_taller    = cargar_imagen("assets/taller.png",     (ANCHO_PANTALLA, ALTO_PANTALLA))
+        self.fondo_config    = cargar_imagen("assets/config.png",     (sw(600), sh(300)), alfa=True)
+
+        self.tijeras = cargar_imagen("assets/shears.png", (sw(80), sh(80)),  alfa=True)
+        self.semilla = cargar_imagen("assets/semilla.png",(sw(80), sh(75)),  alfa=True)
+        self.n0      = cargar_imagen("assets/nivel0.png", (sw(57), sh(63)))
+        self.n1      = cargar_imagen("assets/nivel1.png", (sw(60), sh(60)),  alfa=True)
+        self.n2      = cargar_imagen("assets/nivel2.png", (sw(100),sh(100)), alfa=True)
+        self.n3      = cargar_imagen("assets/nivel3.png", (sw(120),sh(120)), alfa=True)
+        self.hoja    = cargar_imagen("assets/hojas.png",  (sw(50), sh(50)),  alfa=True)
+
+        self.g0  = cargar_imagen("assets/givel0.png",   (WW, WH), alfa=True)
+        self.g1a = cargar_imagen("assets/givel1a.png",  (WW, WH), alfa=True)
+        self.g1b = cargar_imagen("assets/givel1b.png",  (WW, WH), alfa=True)
+        self.g2a = cargar_imagen("assets/givel2a.png",  (WW, WH), alfa=True)
+        self.g2b = cargar_imagen("assets/givel2b.png",  (WW, WH), alfa=True)
+        self.g3a = cargar_imagen("assets/givel3a.png",  (WW, WH), alfa=True)
+        self.g3b = cargar_imagen("assets/givel3b.png",  (WW, WH), alfa=True)
+        self.g1c = cargar_imagen("assets/lleno.png",    (WW, WH), alfa=True)
+        self.cap1= cargar_imagen("assets/capullos1.png",(WW, WH), alfa=True)
+        self.cap2= cargar_imagen("assets/capullos2.png",(WW, WH), alfa=True)
+        self.cap3= cargar_imagen("assets/capullos3.png",(WW, WH), alfa=True)
+        self.muerto = cargar_imagen("assets/muerto.png",(WW, WH), alfa=True)
+
+        self.bar   = cargar_imagen("assets/bar.png",   (sw(630), sh(530)), alfa=True)
+        self.caja  = cargar_imagen("assets/caja.png",  (CW, CH),           alfa=True)
+        self.caja1 = cargar_imagen("assets/caja1.png", (CW, CH),           alfa=True)
+
+        self.sonido_on  = cargar_imagen("assets/sonido on.png",  (btn_w, btn_h), alfa=True)
+        self.sonido_off = cargar_imagen("assets/sonido off.png", (btn_w, btn_h), alfa=True)
+        self.musica_on  = cargar_imagen("assets/musica on.png",  (btn_w, btn_h), alfa=True)
+        self.musica_off = cargar_imagen("assets/musica off.png", (btn_w, btn_h), alfa=True)
 
 
 # ---------------------------------------------------------------------------
@@ -312,15 +415,15 @@ class GestorSonido:
         if self._mixer_available:
             try:
                 self._sonidos = {
-                    "click": pygame.mixer.Sound("sounds/click.wav"),
-                    "plant": pygame.mixer.Sound("sounds/plant.wav"),
-                    "cut": pygame.mixer.Sound("sounds/cut.wav"),
+                    "click":  pygame.mixer.Sound("sounds/click.wav"),
+                    "plant":  pygame.mixer.Sound("sounds/plant.wav"),
+                    "cut":    pygame.mixer.Sound("sounds/cut.wav"),
                     "mature": pygame.mixer.Sound("sounds/mature.wav"),
-                    "error": pygame.mixer.Sound("sounds/error.wav"),
-                    "sell": pygame.mixer.Sound("sounds/sell.wav"),
-                    "horn": pygame.mixer.Sound("sounds/horn.wav"),
+                    "error":  pygame.mixer.Sound("sounds/error.wav"),
+                    "sell":   pygame.mixer.Sound("sounds/sell.wav"),
+                    "horn":   pygame.mixer.Sound("sounds/horn.wav"),
                     "wormer": pygame.mixer.Sound("sounds/wormer.wav"),
-                    "hoja": pygame.mixer.Sound("sounds/hoja.wav")
+                    "hoja":   pygame.mixer.Sound("sounds/hoja.wav"),
                 }
             except Exception:
                 self._sonidos = {}
@@ -329,7 +432,7 @@ class GestorSonido:
             self._sonidos = {}
 
         self.sonido_activado = True
-        self.musica_activada = True
+        self.musica_activada  = True
 
     def reproducir(self, nombre):
         if self._mixer_available and self.sonido_activado:
@@ -352,36 +455,36 @@ class GestorSonido:
 
 class EstadoJuego:
     def __init__(self):
-        self.dinero = 100
-        self.parcelas: list[Parcela] = []
-        self.semillas: list[Parcela] = []
-        self.cajas: list[Parcela] = []
-        self.hojas: list[CajaHojas] = []
-        self.gusanos: list[Gusano] = []
+        self.dinero   = 100
+        self.parcelas: list[Parcela]   = []
+        self.semillas: list[Parcela]   = []
+        self.cajas:    list[Parcela]   = []
+        self.hojas:    list[CajaHojas] = []
+        self.gusanos:  list[Gusano]    = []
         self.sala = "granja"
         self.config_abierta = False
-        self.rect_tijeras = pygame.Rect(*TIJERAS_INICIO, 80, 80)
+        self.rect_tijeras   = pygame.Rect(*TIJERAS_INICIO, sw(80), sh(80))
         self.arrastrando_tijeras = False
-        self.semilla_seleccionada: Parcela | None = None
+        self.semilla_seleccionada: Parcela | None    = None
         self._origen_semilla = (0, 0)
-        self.hoja_seleccionada: CajaHojas | None = None
-        self._origen_hoja = (0, 0)
-        self.gusano_seleccionado: Gusano | None = None
-        self.gusano_info: Gusano | None = None
-        self.capullos = 0
-        self.capucajas = 0
+        self.hoja_seleccionada: CajaHojas | None     = None
+        self._origen_hoja    = (0, 0)
+        self.gusano_seleccionado: Gusano | None      = None
+        self.gusano_info:         Gusano | None      = None
+        self.capullos   = 0
+        self.capucajas  = 0
         self.cajas_taller: list = []
         self.caja_taller_seleccionada = None
-        self._origen_caja_taller = (0, 0)
+        self._origen_caja_taller  = (0, 0)
         self._origen_slot_caja_taller = 0
-        
+
     # ------------------------------------------------------------------
     # Inicializar desde guardado
     # ------------------------------------------------------------------
 
     def construir_desde_guardado(self, datos: dict):
-        self.dinero = datos.get("dinero", 100)
-        self.capullos = datos.get("capullos", 0)
+        self.dinero   = datos.get("dinero",    100)
+        self.capullos = datos.get("capullos",  0)
         self.capuajas = datos.get("capucajas", 0)
 
         for col in range(COLS_PARCELAS):
@@ -395,7 +498,7 @@ class EstadoJuego:
 
         for i, pdatos in enumerate(datos.get("plots", [])):
             if i < len(self.parcelas):
-                self.parcelas[i].etapa = pdatos["etapa"]
+                self.parcelas[i].etapa    = pdatos["etapa"]
                 self.parcelas[i].sembrada = pdatos["sembrada"]
                 self.parcelas[i].sembrada_en = pdatos.get("sembrada_en")
                 self.parcelas[i].sonido_maduro_reproducido = pdatos.get("sonido_maduro_reproducido", False)
@@ -414,12 +517,11 @@ class EstadoJuego:
 
         for ctdatos in datos.get("cajas_taller_data", []):
             count = ctdatos.get("count", 0)
-            slot = ctdatos.get("slot")
+            slot  = ctdatos.get("slot")
             if slot is None:
                 slot = len(self.cajas_taller)
             x, y = tallerpy.posicion_caja_taller(slot)
             self.cajas_taller.append(tallerpy.Caja(x, y, count, slot))
-
 
         worms_data = datos.get("worms_data", [])
         for gdatos in worms_data:
@@ -429,28 +531,25 @@ class EstadoJuego:
 
         for i, gdatos in enumerate(worms_data):
             self.gusanos[i].sembrada_en = gdatos.get("sembrada_en")
-            self.gusanos[i].edad = gdatos.get("edad", 0)
-            self.gusanos[i].hambre = gdatos.get("hambre", 0)
-            self.gusanos[i].salud = gdatos.get("salud", 100)
-            self.gusanos[i].vivo = gdatos.get("vivo", True)
+            self.gusanos[i].edad        = gdatos.get("edad",   0)
+            self.gusanos[i].hambre      = gdatos.get("hambre", 0)
+            self.gusanos[i].salud       = gdatos.get("salud",  100)
+            self.gusanos[i].vivo        = gdatos.get("vivo",   True)
 
             g = self.gusanos[i]
-
             if not g.vivo or g.sembrada_en is None:
                 continue
 
-            ahora = time.time()
-            guardado_en = gdatos.get("guardado_en", ahora)
+            ahora          = time.time()
+            guardado_en    = gdatos.get("guardado_en", ahora)
             tiempo_offline = ahora - guardado_en
 
             if tiempo_offline <= 0:
-                # Set tasa based on current edad and continue
                 if g.edad == 1: g.tasa = TASA1
                 elif g.edad == 2: g.tasa = TASA2
                 elif g.edad == 3: g.tasa = TASA3
                 continue
 
-            # Stage thresholds: (min_elapsed, max_elapsed, tasa)
             etapas = [
                 (0,              GRECER_ESTAPA1, 0),
                 (GRECER_ESTAPA1, GRECER_ESTAPA2, TASA1),
@@ -459,67 +558,52 @@ class EstadoJuego:
                 (GRECER_MADURO,  float("inf"),   0),
             ]
 
-            # Time elapsed since birth at the moment the game was saved
             edad_al_guardar = guardado_en - g.sembrada_en
-
             for inicio_etapa, fin_etapa, tasa_etapa in etapas:
-                # The portion of offline time that falls within this stage
                 inicio_seg = max(edad_al_guardar, inicio_etapa)
                 fin_seg    = min(edad_al_guardar + tiempo_offline, fin_etapa)
                 duracion   = fin_seg - inicio_seg
-
                 if duracion <= 0 or tasa_etapa == 0:
                     continue
-
-                hambre_ganada = duracion * tasa_etapa
+                hambre_ganada  = duracion * tasa_etapa
                 hambre_anterior = g.hambre
                 g.hambre = min(100, g.hambre + hambre_ganada)
-
                 if g.hambre >= 100:
-                    # All extra time beyond filling hunger damages health
                     if hambre_anterior >= 100:
                         tiempo_danio = duracion
                     else:
                         tiempo_lleno = (100 - (g.hambre - hambre_ganada)) / tasa_etapa
                         tiempo_danio = duracion - tiempo_lleno
                     g.salud = max(0, g.salud - tiempo_danio * LIMITE)
-
                 if g.salud <= 0:
                     g.vivo = False
                     break
 
-            # Set final edad and tasa based on total time alive
             if g.vivo:
                 edad_total = ahora - g.sembrada_en
                 if edad_total >= GRECER_MADURO:
-                    g.edad = 4
-                    g.tasa = 0
-                    g.capullo = True
+                    g.edad = 4; g.tasa = 0; g.capullo = True
                     if not g.sonido_maduro_reproducido:
                         g.sonido_maduro_reproducido = True
                 elif edad_total >= GRECER_ESTAPA3:
-                    g.edad = 3
-                    g.tasa = TASA3
+                    g.edad = 3; g.tasa = TASA3
                 elif edad_total >= GRECER_ESTAPA2:
-                    g.edad = 2
-                    g.tasa = TASA2
+                    g.edad = 2; g.tasa = TASA2
                 elif edad_total >= GRECER_ESTAPA1:
-                    g.edad = 1
-                    g.tasa = TASA1
+                    g.edad = 1; g.tasa = TASA1
                 else:
-                    g.edad = 0
-                    g.tasa = 0
-            
+                    g.edad = 0; g.tasa = 0
+
     def _grid_index(self, x, y, origen_x, origen_y, espacio_x, espacio_y, por_col):
-        col = round((x - origen_x) / espacio_x)
-        fila = round((y - origen_y) / espacio_y)
+        col  = round((x - origen_x) / espacio_x) if espacio_x else 0
+        fila = round((y - origen_y) / espacio_y) if espacio_y else 0
         return col * por_col + fila
 
     def a_dict(self) -> dict:
         now = time.time()
         return {
-            "dinero": self.dinero,
-            "capullos": self.capullos,
+            "dinero":    self.dinero,
+            "capullos":  self.capullos,
             "capucajas": self.capucajas,
             "sonido": True,
             "musica": True,
@@ -544,11 +628,11 @@ class EstadoJuego:
                 {
                     "sembrada_en": g.sembrada_en,
                     "guardado_en": now,
-                    "edad": g.edad,
+                    "edad":   g.edad,
                     "hambre": g.hambre,
-                    "salud": g.salud,
-                    "vivo": g.vivo,
-                    "pos_index": POSICIONES_GUSANO.index((g.x, g.y)) if (g.x, g.y) in POSICIONES_GUSANO else 0
+                    "salud":  g.salud,
+                    "vivo":   g.vivo,
+                    "pos_index": POSICIONES_GUSANO.index((g.x, g.y)) if (g.x, g.y) in POSICIONES_GUSANO else 0,
                 }
                 for g in self.gusanos
             ],
@@ -587,11 +671,9 @@ class EstadoJuego:
         costo = 20 + len(self.cajas)
         caben = (len(self.hojas) + len(self.cajas)) <= MAX_HOJAS
         if not self.cajas:
-            sonidos.reproducir("error")
-            return
+            sonidos.reproducir("error"); return
         if not caben or self.dinero < costo:
-            sonidos.reproducir("error")
-            return
+            sonidos.reproducir("error"); return
         self.dinero -= costo
         sonidos.reproducir("horn")
         for _ in range(len(self.cajas)):
@@ -632,57 +714,46 @@ class EstadoJuego:
 
     def entregar_capullos(self, sonidos):
         if self.capullos <= 0:
-            sonidos.reproducir("error")
-            return
+            sonidos.reproducir("error"); return
 
-        ocupados = {c.slot for c in self.cajas_taller}
+        ocupados    = {c.slot for c in self.cajas_taller}
         slots_libres = [i for i in range(tallerpy.TOTAL_SLOTS_TALLER) if i not in ocupados]
 
-        # Find an existing partial box (count < 10) to top up first
         parcial = None
         for c in self.cajas_taller:
             if c.count < 10:
-                parcial = c
-                break
+                parcial = c; break
 
-        disponible = self.capullos
+        disponible      = self.capullos
         espacio_parcial = (10 - parcial.count) if parcial else 0
-        usar_parcial = min(disponible, espacio_parcial)
-        restante = disponible - usar_parcial
+        usar_parcial    = min(disponible, espacio_parcial)
+        restante        = disponible - usar_parcial
 
         num_cajas_llenas = min(restante // 10, len(slots_libres))
-        resto = restante % 10
+        resto            = restante % 10
         num_cajas_nuevas = num_cajas_llenas
         if resto > 0 and num_cajas_nuevas < len(slots_libres):
             num_cajas_nuevas += 1
 
         if usar_parcial == 0 and num_cajas_nuevas == 0:
-            sonidos.reproducir("error")
-            return
+            sonidos.reproducir("error"); return
 
         costo = COSTO_BASE_TALLER + PRECIO_TALLER_POR_CAJA * num_cajas_nuevas
         if self.dinero < costo:
-            sonidos.reproducir("error")
-            return
+            sonidos.reproducir("error"); return
 
         self.dinero -= costo
-
         if usar_parcial > 0:
             parcial.count += usar_parcial
 
         for i in range(num_cajas_nuevas):
-            if i < num_cajas_llenas:
-                count = 10
-            else:
-                count = resto
-            slot = slots_libres[i]
-            x, y = tallerpy.posicion_caja_taller(slot)
+            count = 10 if i < num_cajas_llenas else resto
+            slot  = slots_libres[i]
+            x, y  = tallerpy.posicion_caja_taller(slot)
             self.cajas_taller.append(tallerpy.Caja(x, y, count, slot))
 
         usados = usar_parcial + num_cajas_llenas * 10 + (resto if num_cajas_nuevas > num_cajas_llenas else 0)
-
         self.capullos -= usados
-
         sonidos.reproducir("horn")
 
     def eliminar_gusano_muerto(self, gusano):
@@ -706,36 +777,65 @@ def cargar_juego() -> dict:
     if os.path.exists(ARCHIVO_GUARDADO):
         with open(ARCHIVO_GUARDADO, "r", encoding="utf-8") as f:
             return json.load(f)
-    return {"seeds_data": [{"slot": i} for i in range(14)], "plots": [], "cajas_data": [], "hojas_data": [], "cajas_taller_data": [], "dinero": 100, "worms_data": [], "sonido": True, "musica": True}
+    return {
+        "seeds_data": [{"slot": i} for i in range(14)],
+        "plots": [], "cajas_data": [], "hojas_data": [],
+        "cajas_taller_data": [], "dinero": 100, "worms_data": [],
+        "sonido": True, "musica": True,
+    }
 
 
 # ---------------------------------------------------------------------------
-# Rectángulos de interfaz (fijos)
+# UI rectangles — defined as fractions of screen size via pct_rect()
+# All fractions derived from original pixel values / BASE_W or BASE_H
 # ---------------------------------------------------------------------------
 
-rect_puerta_habitacion = pygame.Rect(825, 355, 77, 70)
-rect_puerta_tienda = pygame.Rect(825, 439, 77, 70)
-rect_puerta_taller = pygame.Rect(825, 525, 77, 70)
-rect_camion = pygame.Rect(820, 165, 85, 60)
-rect_boton_config = pygame.Rect(705, 53, 40, 40)
-rect_toggle_sonido = pygame.Rect(430, 190, 100, 30)
-rect_toggle_musica = pygame.Rect(rect_toggle_sonido.x, rect_toggle_sonido.y + 70, rect_toggle_sonido.width, rect_toggle_sonido.height)
-rect_atras = pygame.Rect(645, 338, 90, 30)
+def _build_ui_rects():
+    global rect_puerta_habitacion, rect_puerta_tienda, rect_puerta_taller
+    global rect_camion, rect_boton_config
+    global rect_toggle_sonido, rect_toggle_musica, rect_atras
+    global rect_salida_tienda, rect_semilla_tienda, rect_hoja_tienda
+    global rect_gusano_tienda, rect_vender_capullos
+    global rect_salida_habitacion, rect_basura_habitacion, rect_taxi_capullos_habitacion
+    global rect_salida_taller
 
-# Rectángulos tienda
-rect_salida_tienda = pygame.Rect(860, 170, 90, 390)
-rect_semilla_tienda = pygame.Rect(380, 250, 150, 110)
-rect_hoja_tienda = pygame.Rect(185, 50, 165, 135)
-rect_gusano_tienda = pygame.Rect(95, 345, 175, 70)
-rect_vender_capullos = pygame.Rect(370, 50, 175, 125)
+    # Granja navigation doors / buttons
+    rect_puerta_habitacion = pct_rect(825/BASE_W, 355/BASE_H,  77/BASE_W,  70/BASE_H)
+    rect_puerta_tienda     = pct_rect(825/BASE_W, 439/BASE_H,  77/BASE_W,  70/BASE_H)
+    rect_puerta_taller     = pct_rect(825/BASE_W, 525/BASE_H,  77/BASE_W,  70/BASE_H)
+    rect_camion            = pct_rect(820/BASE_W, 165/BASE_H,  85/BASE_W,  60/BASE_H)
+    rect_boton_config      = pct_rect(705/BASE_W,  53/BASE_H,  40/BASE_W,  40/BASE_H)
 
-# Rectángulos habitación
-rect_salida_habitacion = pygame.Rect(20, 30, 230, 70)
-rect_basura_habitacion = pygame.Rect(865, 510, 70, 130)
-rect_taxi_capullos_habitacion = pygame.Rect(30, 530, 180, 180)
+    # Config overlay
+    rect_toggle_sonido = pct_rect(275/BASE_W, 190/BASE_H, 100/BASE_W, 30/BASE_H)
+    rect_toggle_musica = pct_rect(275/BASE_W, 260/BASE_H, 100/BASE_W, 30/BASE_H)
+    rect_atras         = pct_rect(645/BASE_W, 338/BASE_H,  90/BASE_W, 30/BASE_H)
 
-# Rect taller
-rect_salida_taller = pygame.Rect(10, 17, 230, 48)
+    # Tienda
+    rect_salida_tienda   = pct_rect(860/BASE_W, 170/BASE_H,  90/BASE_W, 390/BASE_H)
+    rect_semilla_tienda  = pct_rect(380/BASE_W, 250/BASE_H, 150/BASE_W, 110/BASE_H)
+    rect_hoja_tienda     = pct_rect(185/BASE_W,  50/BASE_H, 165/BASE_W, 135/BASE_H)
+    rect_gusano_tienda   = pct_rect( 95/BASE_W, 345/BASE_H, 175/BASE_W,  70/BASE_H)
+    rect_vender_capullos = pct_rect(370/BASE_W,  50/BASE_H, 175/BASE_W, 125/BASE_H)
+
+    # Habitacion
+    rect_salida_habitacion          = pct_rect( 20/BASE_W,  30/BASE_H, 230/BASE_W,  70/BASE_H)
+    rect_basura_habitacion          = pct_rect(865/BASE_W, 510/BASE_H,  70/BASE_W, 130/BASE_H)
+    rect_taxi_capullos_habitacion   = pct_rect( 30/BASE_W, 530/BASE_H, 180/BASE_W, 180/BASE_H)
+
+    # Taller
+    rect_salida_taller = pct_rect(10/BASE_W, 17/BASE_H, 230/BASE_W, 48/BASE_H)
+
+
+# Placeholder globals so the module parses before _build_ui_rects() is called
+rect_puerta_habitacion = rect_puerta_tienda = rect_puerta_taller = None
+rect_camion = rect_boton_config = None
+rect_toggle_sonido = rect_toggle_musica = rect_atras = None
+rect_salida_tienda = rect_semilla_tienda = rect_hoja_tienda = None
+rect_gusano_tienda = rect_vender_capullos = None
+rect_salida_habitacion = rect_basura_habitacion = rect_taxi_capullos_habitacion = None
+rect_salida_taller = None
+
 
 # ---------------------------------------------------------------------------
 # Renderizador
@@ -744,11 +844,12 @@ rect_salida_taller = pygame.Rect(10, 17, 230, 48)
 class Renderizador:
     def __init__(self, superficie: pygame.Surface, recursos: GestorRecursos):
         self.superficie = superficie
-        self.recursos = recursos
-        self.fuente = pygame.font.Font(None, 26)
-        self.fuente1 = pygame.font.Font(None, 28)
-        self.fuente2 = pygame.font.Font(None, 36)
-        self.fuente3 = pygame.font.Font(None, 23)
+        self.recursos   = recursos
+        # Font sizes scale with vertical resolution
+        self.fuente  = pygame.font.Font(None, sh(26))
+        self.fuente1 = pygame.font.Font(None, sh(28))
+        self.fuente2 = pygame.font.Font(None, sh(36))
+        self.fuente3 = pygame.font.Font(None, sh(23))
 
     def _texto(self, texto, color=(200, 200, 0)):
         return self.fuente.render(texto, True, color)
@@ -756,20 +857,19 @@ class Renderizador:
         return self.fuente1.render(texto, True, color)
     def _texto2(self, texto, color=(0, 0, 0)):
         return self.fuente3.render(texto, True, color)
-    
+
     def dibujar_granja(self, estado: EstadoJuego):
-        s = self.superficie
-        r = self.recursos
+        s, r = self.superficie, self.recursos
         s.blit(r.fondo, (0, 0))
-        s.blit(self._texto(f"MAP"), (845, 240))
-        s.blit(self._texto(f"FARM"), (843, 327))
-        s.blit(self._texto(f"WORMS"), (830, 410))
-        s.blit(self._texto(f"SHOP"), (842, 490))
-        s.blit(self._texto(f"MILL"), (845, 575))
-        
-        s.blit(self._texto(f"{estado.dinero}$"), (250, 65))
-        s.blit(self._texto(f"{len(estado.semillas)}"), (590, 65))
-        s.blit(self._texto(f"{len(estado.cajas)} box"), (420, 65))
+        s.blit(self._texto("MAP"),   sp(845, 240))
+        s.blit(self._texto("FARM"),  sp(843, 327))
+        s.blit(self._texto("WORMS"), sp(830, 410))
+        s.blit(self._texto("SHOP"),  sp(842, 490))
+        s.blit(self._texto("MILL"),  sp(845, 575))
+
+        s.blit(self._texto(f"{estado.dinero}$"),       sp(250, 65))
+        s.blit(self._texto(f"{len(estado.semillas)}"), sp(590, 65))
+        s.blit(self._texto(f"{len(estado.cajas)} box"),sp(420, 65))
 
         for parcela in estado.parcelas:
             parcela.dibujar(s, r)
@@ -783,35 +883,33 @@ class Renderizador:
     def dibujar_tienda(self, estado: EstadoJuego):
         s = self.superficie
         s.blit(self.recursos.fondo_tienda, (0, 0))
-        s.blit(self._texto1(f"Sell({PRECIO_VENTA_HOJA}$)"), (230, 70))
-        s.blit(self.fuente2.render(f"Leaves", True, (30, 100, 30)), (225, 95))
-        s.blit(self._texto1(f"Sell({PRECIO_CAPULLO}$)"), (420, 70))
-        s.blit(self.fuente2.render(f"Cocoons", True, (250, 250, 250)), (400, 95))
-        s.blit(self._texto1(f"Export"), (620, 70))
-        s.blit(self.fuente2.render(f"Silk Reels", True, (50, 0, 100)), (590, 95))
-        s.blit(self._texto2(f"Seeds({PRECIO_SEMILLA}$)"), (425, 330))
-        s.blit(self.fuente.render(f"Its The", True, (0, 0, 0)), (150, 270))
-        s.blit(self.fuente1.render(f"Silk", True, (50, 0, 100)), (120, 290))
-        s.blit(self.fuente.render(f"Season({PRECIO_GUSANO}$)", True, (0, 0, 0)), (155, 290))
+        s.blit(self._texto1(f"Sell({PRECIO_VENTA_HOJA}$)"),  sp(230,  70))
+        s.blit(self.fuente2.render("Leaves",    True, (30, 100, 30)),      sp(225,  95))
+        s.blit(self._texto1(f"Sell({PRECIO_CAPULLO}$)"),     sp(420,  70))
+        s.blit(self.fuente2.render("Cocoons",   True, (250, 250, 250)),    sp(400,  95))
+        s.blit(self._texto1("Export"),                        sp(620,  70))
+        s.blit(self.fuente2.render("Silk Reels",True, (50, 0, 100)),       sp(590,  95))
+        s.blit(self._texto2(f"Seeds({PRECIO_SEMILLA}$)"),    sp(425, 330))
+        s.blit(self.fuente.render("Its The",    True, (0, 0, 0)),          sp(150, 270))
+        s.blit(self.fuente1.render("Silk",      True, (50, 0, 100)),       sp(120, 290))
+        s.blit(self.fuente.render(f"Season({PRECIO_GUSANO}$)", True, (0,0,0)), sp(155, 290))
 
-        s.blit(self._texto1("Seeds"), (180, 640))
-        s.blit(self._texto1("Leaves"), (360, 640))
-        s.blit(self._texto1("Cocoons"), (530, 640))
-        s.blit(self._texto1("Silk Reels"), (710, 640))
-        
-        s.blit(self._texto(f"{estado.dinero}$"), (840, 40))
-        s.blit(self._texto(f"{len(estado.semillas)}"), (200, 675))
-        s.blit(self._texto(f"{len(estado.cajas)} box"), (357, 675))
-        s.blit(self._texto(f"{estado.capullos} Kg"), (540, 675))
+        s.blit(self._texto1("Seeds"),      sp(180, 640))
+        s.blit(self._texto1("Leaves"),     sp(360, 640))
+        s.blit(self._texto1("Cocoons"),    sp(530, 640))
+        s.blit(self._texto1("Silk Reels"), sp(710, 640))
+
+        s.blit(self._texto(f"{estado.dinero}$"),           sp(840,  40))
+        s.blit(self._texto(f"{len(estado.semillas)}"),     sp(200, 675))
+        s.blit(self._texto(f"{len(estado.cajas)} box"),    sp(357, 675))
+        s.blit(self._texto(f"{estado.capullos} Kg"),       sp(540, 675))
 
     def dibujar_taller(self, estado: EstadoJuego):
-        s = self.superficie
-        r = self.recursos
+        s, r = self.superficie, self.recursos
         s.blit(r.fondo_taller, (0, 0))
-        s.blit(self._texto(f"Back To The Farm"), (70, 35))
-
-        s.blit(self._texto(f"{estado.dinero}$"), (660, 36))
-        s.blit(self._texto(f"{len(estado.cajas_taller)} box"), (770, 36))
+        s.blit(self._texto("Back To The Farm"),            sp( 70, 35))
+        s.blit(self._texto(f"{estado.dinero}$"),           sp(660, 36))
+        s.blit(self._texto(f"{len(estado.cajas_taller)} box"), sp(770, 36))
 
         for caja in estado.cajas_taller:
             if not caja.arrastrando:
@@ -820,66 +918,52 @@ class Renderizador:
             estado.caja_taller_seleccionada.dibujar(s, r)
 
     def dibujar_habitacion(self, estado: EstadoJuego):
-        s = self.superficie
-        r = self.recursos
+        s, r = self.superficie, self.recursos
         s.blit(r.fondo_habitacion, (0, 0))
-        s.blit(self._texto(f"Back To The Farm"), (85, 60))
-        
-        s.blit(self._texto(f"{estado.dinero}$"), (440, 62))
-        s.blit(self._texto(f"{len(estado.hojas)} leaves"), (570, 60))
-        s.blit(self._texto(f"{len(estado.gusanos)} boxes"), (700, 60))
-        s.blit(self._texto(f"{estado.capullos} Kg"), (840, 60))
-        
+        s.blit(self._texto("Back To The Farm"),             sp( 85,  60))
+        s.blit(self._texto(f"{estado.dinero}$"),            sp(440,  62))
+        s.blit(self._texto(f"{len(estado.hojas)} leaves"),  sp(570,  60))
+        s.blit(self._texto(f"{len(estado.gusanos)} boxes"), sp(700,  60))
+        s.blit(self._texto(f"{estado.capullos} Kg"),        sp(840,  60))
+
         for h in estado.hojas:
             if not h.arrastrando:
                 h.dibujar(s, r)
         for g in estado.gusanos:
             if not g.arrastrando:
                 g.dibujar(s, r)
-        # Dragged items drawn last so they appear on top
         if estado.hoja_seleccionada and estado.hoja_seleccionada.arrastrando:
             estado.hoja_seleccionada.dibujar(s, r)
         if estado.gusano_seleccionado and estado.gusano_seleccionado.arrastrando:
             estado.gusano_seleccionado.dibujar(s, r)
 
-        # Info bar
         if estado.gusano_info is not None:
             g = estado.gusano_info
-            s.blit(r.bar, (170, 390))  # TODO: set position and size
-            s.blit(self._texto("Age"), (290, 605))
-            s.blit(self._texto("Health"), (460, 605))
-            s.blit(self._texto("Hunger"), (625, 605))
+            s.blit(r.bar, sp(170, 390))
+            s.blit(self._texto("Age"),    sp(290, 605))
+            s.blit(self._texto("Health"), sp(460, 605))
+            s.blit(self._texto("Hunger"), sp(625, 605))
 
             nombres_edad = {0: "Newborn", 1: "Small", 2: "Young", 3: "Old", 4: "Cocoon"}
             texto_edad = nombres_edad.get(g.edad, "?")
             if g.vivo:
-                if g.salud >= 80:
-                    texto_salud = "Healthy"
-                elif g.salud >= 20:
-                    texto_salud = "Fine"
-                else:
-                    texto_salud = "Damaged"
+                texto_salud = "Healthy" if g.salud >= 80 else ("Fine" if g.salud >= 20 else "Damaged")
             else:
                 texto_salud = "Dead"
-                
-            if g.hambre <= 20:
-                texto_hambre = "Full"
-            elif g.hambre <= 80:
-                texto_hambre = "Hungry"
-            else:
-                texto_hambre = "Starving"
+            texto_hambre = "Full" if g.hambre <= 20 else ("Hungry" if g.hambre <= 80 else "Starving")
 
-            s.blit(self._texto(f"{texto_edad}"),   (300, 630))   # TODO: set position
-            s.blit(self._texto(f"{texto_salud}"),  (470, 630))  # TODO: set position
-            s.blit(self._texto(f"{texto_hambre}"), (630, 630)) # TODO: set position
+            s.blit(self._texto(texto_edad),   sp(300, 630))
+            s.blit(self._texto(texto_salud),  sp(470, 630))
+            s.blit(self._texto(texto_hambre), sp(630, 630))
 
     def dibujar_config(self, sonidos: GestorSonido):
-        s = self.superficie
-        r = self.recursos
-        d, dd = 15, 43
-        s.blit(r.fondo_config, (200, 100))
-        s.blit(r.sonido_on if sonidos.sonido_activado else r.sonido_off, (rect_toggle_sonido.x - d, rect_toggle_sonido.y - dd))
-        s.blit(r.musica_on if sonidos.musica_activada else r.musica_off, (rect_toggle_musica.x - d, rect_toggle_musica.y - dd))
+        s, r = self.superficie, self.recursos
+        d,  dd = sw(15), sh(43)
+        s.blit(r.fondo_config, sp(200, 100))
+        s.blit(r.sonido_on if sonidos.sonido_activado else r.sonido_off,
+               (rect_toggle_sonido.x - d, rect_toggle_sonido.y - dd))
+        s.blit(r.musica_on if sonidos.musica_activada else r.musica_off,
+               (rect_toggle_musica.x - d, rect_toggle_musica.y - dd))
 
 
 # ---------------------------------------------------------------------------
@@ -899,75 +983,51 @@ class ManejadorEntrada:
         else:
             self._click_granja(pos, estado, sonidos)
 
-    def _click_taller(self, pos, estado: EstadoJuego, sonidos: GestorSonido):
+    def _click_taller(self, pos, estado, sonidos):
         if rect_salida_taller.collidepoint(pos):
-            estado.sala = "granja"
-            sonidos.reproducir("click")
-            return
+            estado.sala = "granja"; sonidos.reproducir("click"); return
         for caja in estado.cajas_taller:
             if caja.rect.collidepoint(pos):
                 estado.caja_taller_seleccionada = caja
                 caja.arrastrando = True
-                estado._origen_caja_taller = (caja.rect.x, caja.rect.y)
+                estado._origen_caja_taller      = (caja.rect.x, caja.rect.y)
                 estado._origen_slot_caja_taller = caja.slot
                 break
 
-    def _click_habitacion(self, pos, estado: EstadoJuego, sonidos: GestorSonido):
+    def _click_habitacion(self, pos, estado, sonidos):
         if rect_salida_habitacion.collidepoint(pos):
-            estado.sala = "granja"
-            estado.gusano_info = None
-            sonidos.reproducir("click")
-            return
+            estado.sala = "granja"; estado.gusano_info = None
+            sonidos.reproducir("click"); return
         if rect_taxi_capullos_habitacion.collidepoint(pos):
-            estado.entregar_capullos(sonidos)
-            return
-        # Harvest capullo by clicking a stage-4 worm
+            estado.entregar_capullos(sonidos); return
         for gusano in estado.gusanos:
             if gusano.edad == 4 and gusano.vivo and gusano.rect.collidepoint(pos):
-                if gusano.salud >= 80:
-                    estado.capullos += 20
-                elif gusano.salud > 20:
-                    estado.capullos += 9
-                else:
-                    estado.capullos += 4
-                gusano.vivo = False
-                gusano.capullo = False
-                if estado.gusano_info is gusano:
-                    estado.gusano_info = None
-                sonidos.reproducir("wormer")
-                return
-        # Check info toggle: click on a worm shows/hides bar
+                if gusano.salud >= 80:   estado.capullos += 20
+                elif gusano.salud > 20:  estado.capullos += 9
+                else:                    estado.capullos += 4
+                gusano.vivo = False; gusano.capullo = False
+                if estado.gusano_info is gusano: estado.gusano_info = None
+                sonidos.reproducir("wormer"); return
         clicked_worm = None
         for gusano in estado.gusanos:
             if gusano.rect.collidepoint(pos):
-                clicked_worm = gusano
-                break
+                clicked_worm = gusano; break
         if clicked_worm is not None:
-            if estado.gusano_info is clicked_worm:
-                estado.gusano_info = None
-            else:
-                estado.gusano_info = clicked_worm
+            estado.gusano_info = None if estado.gusano_info is clicked_worm else clicked_worm
         else:
             estado.gusano_info = None
-        # Drag any worm to trash
         for gusano in estado.gusanos:
             if gusano.rect.collidepoint(pos) and not gusano.arrastrando:
-                estado.gusano_seleccionado = gusano
-                gusano.arrastrando = True
-                break
-        # Drag hoja (only if no dead worm picked)
+                estado.gusano_seleccionado = gusano; gusano.arrastrando = True; break
         if not estado.gusano_seleccionado:
             for hoja in estado.hojas:
                 if hoja.rect.collidepoint(pos):
-                    estado.hoja_seleccionada = hoja
-                    hoja.arrastrando = True
-                    estado._origen_hoja = (hoja.rect.x, hoja.rect.y)
-                    break
+                    estado.hoja_seleccionada = hoja; hoja.arrastrando = True
+                    estado._origen_hoja = (hoja.rect.x, hoja.rect.y); break
 
-    def _click_tienda(self, pos, estado: EstadoJuego, sonidos: GestorSonido):
+    def _click_tienda(self, pos, estado, sonidos):
         if rect_salida_tienda.collidepoint(pos):
-            estado.sala = "granja"
-            sonidos.reproducir("click")
+            estado.sala = "granja"; sonidos.reproducir("click")
         elif rect_hoja_tienda.collidepoint(pos):
             estado.vender_hoja(sonidos)
         elif rect_semilla_tienda.collidepoint(pos):
@@ -977,32 +1037,25 @@ class ManejadorEntrada:
         elif rect_vender_capullos.collidepoint(pos):
             estado.vender_capullos(sonidos)
 
-    def _click_config(self, pos, estado: EstadoJuego, sonidos: GestorSonido):
+    def _click_config(self, pos, estado, sonidos):
         if rect_toggle_sonido.collidepoint(pos):
-            sonidos.sonido_activado = not sonidos.sonido_activado
-            sonidos.reproducir("click")
+            sonidos.sonido_activado = not sonidos.sonido_activado; sonidos.reproducir("click")
         elif rect_toggle_musica.collidepoint(pos):
-            sonidos.reproducir("click")
-            sonidos.musica_activada = not sonidos.musica_activada
+            sonidos.reproducir("click"); sonidos.musica_activada = not sonidos.musica_activada
         elif rect_atras.collidepoint(pos):
-            estado.config_abierta = False
-            sonidos.reproducir("click")
+            estado.config_abierta = False; sonidos.reproducir("click")
 
-    def _click_granja(self, pos, estado: EstadoJuego, sonidos: GestorSonido):
+    def _click_granja(self, pos, estado, sonidos):
         if rect_puerta_habitacion.collidepoint(pos):
-            estado.sala = "habitacion"
-            sonidos.reproducir("click")
+            estado.sala = "habitacion"; sonidos.reproducir("click")
         elif rect_puerta_tienda.collidepoint(pos):
-            estado.sala = "tienda"
-            sonidos.reproducir("click")
+            estado.sala = "tienda";     sonidos.reproducir("click")
         elif rect_puerta_taller.collidepoint(pos):
-            estado.sala = "taller"
-            sonidos.reproducir("click")
+            estado.sala = "taller";     sonidos.reproducir("click")
         elif rect_camion.collidepoint(pos):
             estado.entregar_hojas(sonidos)
         elif rect_boton_config.collidepoint(pos):
-            estado.config_abierta = True
-            sonidos.reproducir("click")
+            estado.config_abierta = True; sonidos.reproducir("click")
         else:
             for semilla in estado.semillas:
                 if semilla.rect.collidepoint(pos):
@@ -1018,105 +1071,86 @@ class ManejadorEntrada:
             if estado.caja_taller_seleccionada and estado.caja_taller_seleccionada.arrastrando:
                 estado.caja_taller_seleccionada.rect.center = pos
             return
-
         if estado.sala == "habitacion":
             if estado.gusano_seleccionado and estado.gusano_seleccionado.arrastrando:
                 estado.gusano_seleccionado.rect.center = pos
             elif estado.hoja_seleccionada and estado.hoja_seleccionada.arrastrando:
                 estado.hoja_seleccionada.rect.center = pos
             return
-
         if estado.sala != "granja" or estado.config_abierta:
             return
-
         if estado.semilla_seleccionada and estado.semilla_seleccionada.arrastrando:
             estado.semilla_seleccionada.rect.center = pos
-
         if estado.arrastrando_tijeras:
             estado.rect_tijeras.center = pos
             self._intentar_corte(estado, sonidos)
 
-    def _intentar_corte(self, estado: EstadoJuego, sonidos: GestorSonido):
+    def _intentar_corte(self, estado, sonidos):
         corte_reproducido = False
         for parcela in estado.parcelas:
             if parcela.etapa == 3 and parcela.campo.colliderect(estado.rect_tijeras):
                 if len(estado.cajas) < MAX_CAJAS:
-                    parcela.sembrada = False
-                    parcela.sembrada_en = None
-                    parcela.sonido_maduro_reproducido = False
-                    parcela.etapa = 0
+                    parcela.sembrada = False; parcela.sembrada_en = None
+                    parcela.sonido_maduro_reproducido = False; parcela.etapa = 0
                     estado.agregar_caja()
                     if not corte_reproducido:
-                        sonidos.reproducir("cut")
-                        corte_reproducido = True
+                        sonidos.reproducir("cut"); corte_reproducido = True
 
     def manejar_soltar(self, estado: EstadoJuego, sonidos: GestorSonido):
         if estado.sala == "taller":
             dragged = estado.caja_taller_seleccionada
             if dragged:
-                otro = None
+                otro   = None
                 centro = dragged.rect.center
                 for c in estado.cajas_taller:
                     if c is not dragged and c.rect.collidepoint(centro):
-                        otro = c
-                        break
-
+                        otro = c; break
                 if otro is not None:
-                    # Swap slots and positions
                     dragged.slot, otro.slot = otro.slot, dragged.slot
-                    ox, oy = tallerpy.posicion_caja_taller(dragged.slot)
-                    dragged.rect.x, dragged.rect.y = ox, oy
-                    dragged.x, dragged.y = ox, oy
+                    ox,  oy  = tallerpy.posicion_caja_taller(dragged.slot)
+                    dragged.rect.x, dragged.rect.y = ox,  oy
+                    dragged.x,      dragged.y      = ox,  oy
                     ox2, oy2 = tallerpy.posicion_caja_taller(otro.slot)
-                    otro.rect.x, otro.rect.y = ox2, oy2
-                    otro.x, otro.y = ox2, oy2
+                    otro.rect.x,  otro.rect.y  = ox2, oy2
+                    otro.x,       otro.y       = ox2, oy2
                 else:
-                    # Snap back to original position
                     dragged.rect.x, dragged.rect.y = estado._origen_caja_taller
-                    dragged.x, dragged.y = estado._origen_caja_taller
-
+                    dragged.x,      dragged.y      = estado._origen_caja_taller
                 dragged.arrastrando = False
                 estado.caja_taller_seleccionada = None
             return
 
         if estado.sala == "habitacion":
-            # Drop dead worm on trash
             if estado.gusano_seleccionado:
                 if rect_basura_habitacion.colliderect(estado.gusano_seleccionado.rect):
                     estado.gusanos.remove(estado.gusano_seleccionado)
                     sonidos.reproducir("cut")
                 else:
-                    # Check if dropped onto another worm → swap positions
                     dragged = estado.gusano_seleccionado
                     swapped = False
                     for otro in estado.gusanos:
                         if otro is not dragged and otro.rect.colliderect(dragged.rect):
-                            # Swap home positions (x, y) and rect positions
                             dragged.x, otro.x = otro.x, dragged.x
                             dragged.y, otro.y = otro.y, dragged.y
                             dragged.rect.x, dragged.rect.y = dragged.x, dragged.y
-                            otro.rect.x, otro.rect.y = otro.x, otro.y
-                            # Also update their parcela rects
+                            otro.rect.x,    otro.rect.y    = otro.x,    otro.y
                             dragged.parcela.x, dragged.parcela.y = dragged.x, dragged.y
-                            otro.parcela.x, otro.parcela.y = otro.x, otro.y
-                            swapped = True
-                            break
+                            otro.parcela.x,    otro.parcela.y    = otro.x,    otro.y
+                            swapped = True; break
                     if not swapped:
-                        # snap back to original position
-                        dragged.rect.x = dragged.x
-                        dragged.rect.y = dragged.y
+                        dragged.rect.x = dragged.x; dragged.rect.y = dragged.y
                 estado.gusano_seleccionado.arrastrando = False
                 estado.gusano_seleccionado = None
                 return
             if estado.hoja_seleccionada:
                 alimentado = False
                 for gusano in estado.gusanos:
-                    if gusano.rect.colliderect(estado.hoja_seleccionada.rect) and gusano.vivo and gusano.edad != 4 and gusano.edad != 0:
+                    if (gusano.rect.colliderect(estado.hoja_seleccionada.rect)
+                            and gusano.vivo and gusano.edad not in (0, 4)):
                         gusano.alimentar()
                         estado.hojas.remove(estado.hoja_seleccionada)
                         sonidos.reproducir("hoja")
-                        alimentado = True
-                        break
+                        alimentado = True; break
                 if not alimentado:
                     estado.hoja_seleccionada.rect.x, estado.hoja_seleccionada.rect.y = estado._origen_hoja
                 estado.hoja_seleccionada.arrastrando = False
@@ -1130,16 +1164,13 @@ class ManejadorEntrada:
             colocada = False
             for parcela in estado.parcelas:
                 if parcela.campo.colliderect(estado.semilla_seleccionada.rect) and not parcela.sembrada:
-                    parcela.sembrada = True
+                    parcela.sembrada    = True
                     parcela.sembrada_en = time.time()
                     sonidos.reproducir("plant")
                     estado.semillas.remove(estado.semilla_seleccionada)
-                    colocada = True
-                    break
-
+                    colocada = True; break
             if not colocada:
                 estado.semilla_seleccionada.rect.x, estado.semilla_seleccionada.rect.y = estado._origen_semilla
-
             estado.semilla_seleccionada.arrastrando = False
             estado.semilla_seleccionada = None
 
@@ -1157,55 +1188,54 @@ def principal():
     try:
         pygame.mixer.init()
     except Exception:
-        pass  # No audio device available — game will run silently
+        pass
 
     pantalla = pygame.display.set_mode((ANCHO_PANTALLA, ALTO_PANTALLA))
     pygame.display.set_caption("La Granja De Seda")
+
+    # Initialise scale-dependent constants now that we know the display size
+    tallerpy.init_scale(ANCHO_PANTALLA, ALTO_PANTALLA)
+    _rebuild_scaled_constants()
+    _build_ui_rects()
+
     reloj = pygame.time.Clock()
 
     recursos = GestorRecursos()
-    sonidos = GestorSonido()
+    sonidos  = GestorSonido()
 
     datos_guardados = cargar_juego()
     sonidos.sonido_activado = datos_guardados.get("sonido", True)
-    sonidos.musica_activada = datos_guardados.get("musica", True)
+    sonidos.musica_activada  = datos_guardados.get("musica", True)
 
     estado = EstadoJuego()
     estado.construir_desde_guardado(datos_guardados)
 
     renderizador = Renderizador(pantalla, recursos)
-    manejador = ManejadorEntrada()
+    manejador    = ManejadorEntrada()
 
     corriendo = True
     while corriendo:
-        # --- Eventos ---
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 guardar_juego(estado, sonidos)
                 corriendo = False
-
             elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 print(evento.pos)
                 manejador.manejar_click(evento.pos, estado, sonidos)
-
             elif evento.type == pygame.MOUSEMOTION:
                 manejador.manejar_movimiento(evento.pos, estado, sonidos)
-
             elif evento.type == pygame.MOUSEBUTTONUP and evento.button == 1:
                 manejador.manejar_soltar(estado, sonidos)
 
-        # --- Actualizar ---
-        delta = reloj.get_time() / 1000.0  # segundos desde el último frame
+        delta = reloj.get_time() / 1000.0
 
         for parcela in estado.parcelas:
             parcela.actualizar(sonidos)
-
         for gusano in estado.gusanos:
             gusano.actualizar(delta, sonidos)
 
         sonidos.actualizar_musica()
 
-        # --- Dibujar ---
         if estado.sala == "tienda":
             renderizador.dibujar_tienda(estado)
         elif estado.sala == "habitacion":
