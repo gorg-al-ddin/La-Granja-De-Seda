@@ -11,7 +11,7 @@ import tallerpy
 # ---------------------------------------------------------------------------
 BASE_W, BASE_H = 950, 730
 
-ANCHO_PANTALLA, ALTO_PANTALLA = 1024, 768
+ANCHO_PANTALLA, ALTO_PANTALLA = 950, 730
 FPS = 15
 ARCHIVO_GUARDADO = "saves/guardado.json"
 
@@ -356,6 +356,9 @@ class GestorRecursos:
         WW, WH = get_worm_size()
         CW, CH = tallerpy.CAJA_W, tallerpy.CAJA_H
 
+        CAW, CAH = tallerpy.CALDERA_W, tallerpy.CALDERA_H
+        HW, HH = tallerpy.HORNO_W, tallerpy.HORNO_H
+
         # UI button sprite size (scales with resolution)
         btn_w, btn_h = sw(200), sh(140)
 
@@ -396,8 +399,15 @@ class GestorRecursos:
         self.musica_on  = cargar_imagen("assets/musica on.png",  (btn_w, btn_h), alfa=True)
         self.musica_off = cargar_imagen("assets/musica off.png", (btn_w, btn_h), alfa=True)
 
-        
-
+        self.upgrade = cargar_imagen("assets/dispositivos/upgrade.png", (sw(130), sh(80)), alfa=True)
+        self.horno_off = cargar_imagen("assets/dispositivos/horno off.png", (HW, HH), alfa=True)
+        self.horno_on = cargar_imagen("assets/dispositivos/horno on.png", (HW, HH), alfa=True)
+        self.c1a = cargar_imagen("assets/dispositivos/caldera1a.png", (CAW, CAH), alfa=True)
+        self.c1b = cargar_imagen("assets/dispositivos/caldera1b.png", (CAW, CAH), alfa=True)
+        self.c2a = cargar_imagen("assets/dispositivos/caldera2a.png", (CAW, CAH), alfa=True)
+        self.c2b = cargar_imagen("assets/dispositivos/caldera2b.png", (CAW, CAH), alfa=True)
+        self.c3a = cargar_imagen("assets/dispositivos/caldera3a.png", (CAW, CAH), alfa=True)
+        self.c3b = cargar_imagen("assets/dispositivos/caldera3b.png", (CAW, CAH), alfa=True)
 
 # ---------------------------------------------------------------------------
 # Gestor de sonido
@@ -427,6 +437,8 @@ class GestorSonido:
                     "horn":   pygame.mixer.Sound("sounds/horn.wav"),
                     "wormer": pygame.mixer.Sound("sounds/wormer.wav"),
                     "hoja":   pygame.mixer.Sound("sounds/hoja.wav"),
+                    "liquid": pygame.mixer.Sound("sounds/liquid.wav"),
+                    "ignition": pygame.mixer.Sound("sounds/ignition.wav")
                 }
             except Exception:
                 self._sonidos = {}
@@ -464,6 +476,7 @@ class EstadoJuego:
         self.cajas:    list[Parcela]   = []
         self.hojas:    list[CajaHojas] = []
         self.gusanos:  list[Gusano]    = []
+        self.caldera = tallerpy.Caldera(sw(tallerpy.CALDERA_X), sh(tallerpy.CALDERA_Y))
         self.sala = "granja"
         self.config_abierta = False
         self.rect_tijeras   = pygame.Rect(*TIJERAS_INICIO, sw(80), sh(80))
@@ -489,6 +502,9 @@ class EstadoJuego:
         self.dinero   = datos.get("dinero",    100)
         self.capullos = datos.get("capullos",  0)
         self.capuajas = datos.get("capucajas", 0)
+
+        for cdatos in datos.get("caldera_data", []):
+            self.caldera.on = cdatos["on"]; self.caldera.nivel = cdatos["nivel"]; self.caldera.lleno = cdatos["lleno"]
 
         for col in range(COLS_PARCELAS):
             for fila in range(FILAS_PARCELAS):
@@ -639,6 +655,13 @@ class EstadoJuego:
                 }
                 for g in self.gusanos
             ],
+            "caldera_data": [
+                {
+                    "on": self.caldera.on,
+                    "nivel": self.caldera.nivel,
+                    "lleno": self.caldera.lleno,
+                    }
+                ]
         }
 
     # ------------------------------------------------------------------
@@ -783,7 +806,7 @@ def cargar_juego() -> dict:
     return {
         "seeds_data": [{"slot": i} for i in range(14)],
         "plots": [], "cajas_data": [], "hojas_data": [],
-        "cajas_taller_data": [], "dinero": 100, "worms_data": [],
+        "cajas_taller_data": [], "dinero": 100, "worms_data": [], "caldera_data": [],
         "sonido": True, "musica": True,
     }
 
@@ -824,7 +847,7 @@ def _build_ui_rects():
     # Habitacion
     rect_salida_habitacion          = pct_rect( 20/BASE_W,  30/BASE_H, 230/BASE_W,  70/BASE_H)
     rect_basura_habitacion          = pct_rect(865/BASE_W, 510/BASE_H,  70/BASE_W, 130/BASE_H)
-    rect_taxi_capullos_habitacion   = pct_rect( 30/BASE_W, 530/BASE_H, 180/BASE_W, 180/BASE_H)
+    rect_taxi_capullos_habitacion   = pct_rect( 18/BASE_W, 570/BASE_H, 112/BASE_W, 120/BASE_H)
 
     # Taller
     rect_salida_taller = pct_rect(10/BASE_W, 17/BASE_H, 230/BASE_W, 48/BASE_H)
@@ -853,6 +876,8 @@ class Renderizador:
         self.fuente1 = pygame.font.Font(None, sh(28))
         self.fuente2 = pygame.font.Font(None, sh(36))
         self.fuente3 = pygame.font.Font(None, sh(23))
+        self.fuente4 = pygame.font.Font(None, sh(21))
+        
 
     def _texto(self, texto, color=(200, 200, 0)):
         return self.fuente.render(texto, True, color)
@@ -914,6 +939,8 @@ class Renderizador:
         s.blit(self._texto(f"{estado.dinero}$"),           sp(660, 36))
         s.blit(self._texto(f"{len(estado.cajas_taller)} box"), sp(770, 36))
 
+        estado.caldera.dibujar(s, r, self.fuente4)
+        
         for caja in estado.cajas_taller:
             if not caja.arrastrando:
                 caja.dibujar(s, r)
@@ -987,6 +1014,7 @@ class ManejadorEntrada:
             self._click_granja(pos, estado, sonidos)
 
     def _click_taller(self, pos, estado, sonidos):
+        cal = estado.caldera
         if rect_salida_taller.collidepoint(pos):
             estado.sala = "granja"; sonidos.reproducir("click"); return
         for caja in estado.cajas_taller:
@@ -996,6 +1024,13 @@ class ManejadorEntrada:
                 estado._origen_caja_taller      = (caja.rect.x, caja.rect.y)
                 estado._origen_slot_caja_taller = caja.slot
                 break
+        if cal.horno.collidepoint(pos):
+            cal.on = not  estado.caldera.on; sonidos.reproducir("ignition"); return
+        if cal.upgrade.collidepoint(pos):
+            if cal.nivel < 3 and estado.dinero >= cal.upcosta:
+                estado.dinero -= cal.upcosta; cal.nivel += 1; sonidos.reproducir("sell"); return
+            else:
+                sonidos.reproducir("error"); return
 
     def _click_habitacion(self, pos, estado, sonidos):
         if rect_salida_habitacion.collidepoint(pos):
@@ -1232,11 +1267,13 @@ def principal():
 
         delta = reloj.get_time() / 1000.0
 
+        #Actualizar
+        estado.caldera.actualizar(sonidos)
         for parcela in estado.parcelas:
             parcela.actualizar(sonidos)
         for gusano in estado.gusanos:
             gusano.actualizar(delta, sonidos)
-
+        
         sonidos.actualizar_musica()
 
         if estado.sala == "tienda":

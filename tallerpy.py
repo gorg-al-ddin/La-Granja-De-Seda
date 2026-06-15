@@ -36,15 +36,32 @@ def sh(h):
     return int(h * _sy())
 
 
+
+#---------------------------------------------------------------------------------
+#constantos
+#---------------------------------------------------------------------------------
+CALDERA_TIEMPO1 = 600
+CALDERA_TIEMPO2 = 360
+CALDERA_TIEMPO3 = 120
+CALDERA_ESP1 = 120
+CALDERA_ESP2 = 360
+CALDERA_ESP3 = 720
+UPCOSTA1 = 500
+UPCOSTA2 = 1000
+
+
 # ---------------------------------------------------------------------------
 # Taller box dimensions (scaled from design values)
 # ---------------------------------------------------------------------------
 _CAJA_W_BASE = 140
 _CAJA_H_BASE = 120
 
-_CALDERA_W_BASE = 200
-_CALDERA_H_SCALE = 160
-
+_CALDERA_W_BASE = 280
+_CALDERA_H_BASE = 200
+_HORNO_W_BASE = 180
+_HORNO_H_BASE = 160
+CALDERA_X = 80
+CALDERA_Y = 240
 
 def get_caja_size():
     return sw(_CAJA_W_BASE), sh(_CAJA_H_BASE)
@@ -56,7 +73,8 @@ def get_caja_size():
 
 def get_caldera_size():
     return sw(_CALDERA_W_BASE), sh(_CALDERA_H_BASE)
-
+def get_horno_size():
+    return sw(_HORNO_W_BASE), sh(_HORNO_H_BASE)
 
 
 
@@ -66,8 +84,10 @@ def get_caldera_size():
 CAJA_W = _CAJA_W_BASE  # will be patched by init_scale()
 CAJA_H = _CAJA_H_BASE  # will be patched by init_scale()
 
-CALDERA_W = _CAJA_W_BASE
+CALDERA_W = _CALDERA_W_BASE
 CALDERA_H = _CALDERA_H_BASE
+HORNO_W = _HORNO_W_BASE
+HORNO_H = _HORNO_H_BASE
 
 # ---------------------------------------------------------------------------
 # Taller grid (design-space constants)
@@ -104,7 +124,9 @@ def init_scale(ancho, alto):
     CAJA_W            = sw(_CAJA_W_BASE)
     CAJA_H            = sh(_CAJA_H_BASE)
     CALDERA_W = sw(_CALDERA_W_BASE)
-    CALDERA_H = sh(_CALDERA_W_BASE)
+    CALDERA_H = sh(_CALDERA_H_BASE)
+    HORNO_W = sw(_HORNO_W_BASE)
+    HORNO_H = sh(_HORNO_H_BASE)
     SLOTS_CAJA_TALLER = [posicion_caja_taller(i) for i in range(TOTAL_SLOTS_TALLER)]
 
 
@@ -134,29 +156,56 @@ class Caldera:
         self.x = x
         self.y = y
         cw, ch = get_caldera_size()
-        self.horno = pygame.Rect(self.x, self.y, cw, ch)
+        hw, hh = get_horno_size()
+        self.caldera = pygame.Rect(self.x, self.y, cw - sw(50), ch - sh(85))
+        self.horno = pygame.Rect(sw(175), sh(375), sw(35), sh(35))
+        self.upgrade = pygame.Rect(sw(152), sh(420), sw(90), sh(20))
         self.on = False
         self.lleno = False
         self.nivel = 1
-        self.upcosta = 500
-        self.tiempo = 600
-        self.tiempo_esp = 120
+        self.upcosta = UPCOSTA1
+        self.tiempo = CALDERA_TIEMPO1
+        self.tiempo_esp = CALDERA_ESP1
     def actualizar(self, sonidos):
         if self.nivel == 2:
-            self.tiempo = self.tiempo / 1.5
-            self.tiempo_esp = 3 * self.tiempo_esp 
-            self.upcosta = 2 * self.upcosta
+            self.tiempo = CALDERA_TIEMPO2
+            self.tiempo_esp = CALDERA_ESP2
+            self.upcosta = UPCOSTA2
         elif self.nivel == 3:
-            self.tiempo = self.tiempo / 2
-            self.tiempo_esp = 2 * self.tiempo_esp
-    def dibujar_horno(self, superficie, recursos):
-        s = superficie
+            self.tiempo = CALDERA_TIEMPO3
+            self.tiempo_esp = CALDERA_ESP3
+    def dibujar(self, superficie, recursos, fuente):
+        s = superficie        
         r = recursos
+        text = f"{self.upcosta}$" if self.nivel < 3 else "MAX"
+        s.blit(r.upgrade, (self.upgrade.x - sw(20), self.upgrade.y - sh(28)))
+        s.blit(fuente.render(text, True, (0, 0, 0)), (self.upgrade.x + sw(37), self.upgrade.y + sh(4)))
+
+        b = sw(70)
+        bb = sh(75)
         if not self.on:
-            s.blit(r.horno_off, (self.x, self.y))
+            s.blit(r.horno_off, (self.horno.x - b, self.horno.y - bb))
         else:
-            s.blit(r.horno_on, (self.x, self.y))
-            
+            s.blit(r.horno_on, (self.horno.x - b, self.horno.y - bb))
+
+        d = sw(24)
+        dd = sh(43)
+        if not self.lleno:
+            if self.nivel == 1:
+                s.blit(r.c1a, (self.caldera.x - d, self.caldera.y - dd))
+            elif self.nivel == 2:
+                s.blit(r.c2a, (self.caldera.x - d, self.caldera.y - dd))
+            elif self.nivel == 3:
+                s.blit(r.c3a, (self.caldera.x - d, self.caldera.y - dd))
+        else:
+            if self.nivel == 1:
+                s.blit(r.c1b, (self.caldera.x - d, self.caldera.y - dd))
+            elif self.nivel == 2:
+                s.blit(r.c2b, (self.caldera.x - d, self.caldera.y - dd))
+            elif self.nivel == 3:
+                s.blit(r.c3b, (self.caldera.x - d, self.caldera.y - dd))
+                
+        
 
         
 
