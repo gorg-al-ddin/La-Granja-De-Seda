@@ -36,7 +36,7 @@ def sw(w):
 
 def sh(h):
     return int(h * sy())
-
+    
 def pct(fx, fy):
     """Position as fraction of screen: pct(0.5, 0.5) → centre."""
     return int(fx * ANCHO_PANTALLA), int(fy * ALTO_PANTALLA)
@@ -79,6 +79,13 @@ MAX_GUSANOS        = 20
 PRECIO_CAPULLO     = 6
 COSTO_BASE_TALLER  = 15
 PRECIO_TALLER_POR_CAJA = 3
+
+
+CALDERA_TIEMPO2 = 360
+CALDERA_TIEMPO3 = 120
+CALDERA_ESP2 = 360
+CALDERA_ESP3 = 720
+UPCOSTA2 = 1000
 
 # ---------------------------------------------------------------------------
 # Worm sprite size  (scale from design values)
@@ -438,7 +445,11 @@ class GestorSonido:
                     "wormer": pygame.mixer.Sound("sounds/wormer.wav"),
                     "hoja":   pygame.mixer.Sound("sounds/hoja.wav"),
                     "liquid": pygame.mixer.Sound("sounds/liquid.wav"),
-                    "ignition": pygame.mixer.Sound("sounds/ignition.wav")
+                    "ignition": pygame.mixer.Sound("sounds/ignition.wav"),
+                    "boiling": pygame.mixer.Sound("sounds/boiling.wav"),
+                    "burn": pygame.mixer.Sound("sounds/burn.wav"),
+                    "boiling": pygame.mixer.Sound("sounds/boiling.wav"),
+                    "burn": pygame.mixer.Sound("sounds/burn.wav")
                 }
             except Exception:
                 self._sonidos = {}
@@ -486,7 +497,10 @@ class EstadoJuego:
         self.hoja_seleccionada: CajaHojas | None     = None
         self._origen_hoja    = (0, 0)
         self.gusano_seleccionado: Gusano | None      = None
-        self.gusano_info:         Gusano | None      = None
+        self.gusano_info = None
+        self.sedas1 = 0
+        self.sedas2 = 0
+        self.sedas3 = 0
         self.capullos   = 0
         self.capucajas  = 0
         self.cajas_taller: list = []
@@ -496,15 +510,25 @@ class EstadoJuego:
 
     # ------------------------------------------------------------------
     # Inicializar desde guardado
-    # ------------------------------------------------------------------
-
+    # -----------c-------------------------------
     def construir_desde_guardado(self, datos: dict):
         self.dinero   = datos.get("dinero",    100)
         self.capullos = datos.get("capullos",  0)
-        self.capuajas = datos.get("capucajas", 0)
+        self.capucajas = datos.get("capucajas", 0)
+        self.sedas1 = datos.get("sedas1", 0)
+        self.sedas2 = datos.get("sedas2", 0)
+        self.sedas3 = datos.get("sedas3", 0)
 
         for cdatos in datos.get("caldera_data", []):
-            self.caldera.on = cdatos["on"]; self.caldera.nivel = cdatos["nivel"]; self.caldera.lleno = cdatos["lleno"]
+            self.caldera.on = cdatos["on"]
+            self.caldera.nivel = cdatos["nivel"]
+            self.caldera.lleno = cdatos["lleno"]
+            self.caldera.lleno_en = cdatos["lleno_en"]
+            self.caldera.tiempo = cdatos["tiempo"]
+            self.caldera.tiempo_esp = cdatos["tiempesp"]
+            self.caldera.upcosta = cdatos["upcosta"]
+            self.caldera.sonido_maduro_reproducido = cdatos["sonido_maduro"]
+            self.caldera.sonido_maturo_reproducido = cdatos["sonido_maturo"]
 
         for col in range(COLS_PARCELAS):
             for fila in range(FILAS_PARCELAS):
@@ -624,6 +648,9 @@ class EstadoJuego:
             "dinero":    self.dinero,
             "capullos":  self.capullos,
             "capucajas": self.capucajas,
+            "sedas1": self.sedas1,
+            "sedas2": self.sedas2,
+            "sedas3": self.sedas3,
             "sonido": True,
             "musica": True,
             "plots": [p.a_dict() for p in self.parcelas],
@@ -660,6 +687,12 @@ class EstadoJuego:
                     "on": self.caldera.on,
                     "nivel": self.caldera.nivel,
                     "lleno": self.caldera.lleno,
+                    "lleno_en": self.caldera.lleno_en,
+                    "tiempo": self.caldera.tiempo,
+                    "tiempesp": self.caldera.tiempo_esp,
+                    "upcosta": self.caldera.upcosta,
+                    "sonido_maduro": self.caldera.sonido_maduro_reproducido,
+                    "sonido_maturo": self.caldera.sonido_maturo_reproducido
                     }
                 ]
         }
@@ -1001,6 +1034,7 @@ class Renderizador:
 # ---------------------------------------------------------------------------
 
 class ManejadorEntrada:
+
     def manejar_click(self, pos, estado: EstadoJuego, sonidos: GestorSonido):
         if estado.sala == "taller":
             self._click_taller(pos, estado, sonidos)
@@ -1013,8 +1047,8 @@ class ManejadorEntrada:
         else:
             self._click_granja(pos, estado, sonidos)
 
-    def _click_taller(self, pos, estado, sonidos):
-        cal = estado.caldera
+
+    def _click_taller(self, pos, estado, sonidos): 
         if rect_salida_taller.collidepoint(pos):
             estado.sala = "granja"; sonidos.reproducir("click"); return
         for caja in estado.cajas_taller:
@@ -1024,11 +1058,33 @@ class ManejadorEntrada:
                 estado._origen_caja_taller      = (caja.rect.x, caja.rect.y)
                 estado._origen_slot_caja_taller = caja.slot
                 break
+        cal = estado.caldera
         if cal.horno.collidepoint(pos):
-            cal.on = not  estado.caldera.on; sonidos.reproducir("ignition"); return
+            cal.on = not cal.on; sonidos.reproducir("ignition")
+            if not cal.lleno: return
+            if cal.on:
+                cal.lleno_en = time.time()
+            else:
+                pasa = time.time() - cal.lleno_en
+                cal.lleno_en = None        
+                if pasa > cal.tiempo and pasa < cal.tiempo + cal.tiempo_esp:
+                    estado.sedas1 += estado.capucajas
+                    estado.capucajas = 0
+                    cal.lleno = False
+                    cal.sonido_maduro_reproducido = False
+                    cal.sonido_maturo_reproducido = False
+                    return
+
         if cal.upgrade.collidepoint(pos):
             if cal.nivel < 3 and estado.dinero >= cal.upcosta:
-                estado.dinero -= cal.upcosta; cal.nivel += 1; sonidos.reproducir("sell"); return
+                estado.dinero -= cal.upcosta; cal.nivel += 1; sonidos.reproducir("sell")
+                if cal.nivel == 2:
+                    cal.tiempo = CALDERA_TIEMPO2
+                    cal.tiempo_esp = CALDERA_ESP2
+                    cal.upcosta = UPCOSTA2
+                elif cal.nivel == 3:
+                    cal.tiempo = CALDERA_TIEMPO3
+                    cal.tiempo_esp = CALDERA_ESP3
             else:
                 sonidos.reproducir("error"); return
 
@@ -1126,18 +1182,28 @@ class ManejadorEntrada:
     def _intentar_corte(self, estado, sonidos):
         corte_reproducido = False
         for parcela in estado.parcelas:
-            if parcela.etapa == 3 and parcela.campo.colliderect(estado.rect_tijeras):
-                if len(estado.cajas) < MAX_CAJAS:
-                    parcela.sembrada = False; parcela.sembrada_en = None
-                    parcela.sonido_maduro_reproducido = False; parcela.etapa = 0
-                    estado.agregar_caja()
-                    if not corte_reproducido:
-                        sonidos.reproducir("cut"); corte_reproducido = True
+            if parcela.etapa == 3 and parcela.sembrada:
+                if parcela.campo.colliderect(estado.rect_tijeras):
+                    if len(estado.cajas) < MAX_CAJAS:
+                        parcela.sembrada = False; parcela.sembrada_en = None
+                        parcela.sonido_maduro_reproducido = False; parcela.etapa = 0
+                        estado.agregar_caja()
+                        if not corte_reproducido:
+                            sonidos.reproducir("cut"); corte_reproducido = True
 
     def manejar_soltar(self, estado: EstadoJuego, sonidos: GestorSonido):
         if estado.sala == "taller":
             dragged = estado.caja_taller_seleccionada
             if dragged:
+                cal = estado.caldera
+                for caja in estado.cajas_taller:
+                    if not cal.lleno and caja.rect.colliderect(cal.caldera):
+                        cal.lleno = True
+                        estado.capucajas = caja.count
+                        estado.cajas_taller.remove(caja)
+                        sonidos.reproducir("liquid")
+                        break
+
                 otro   = None
                 centro = dragged.rect.center
                 for c in estado.cajas_taller:

@@ -1,7 +1,10 @@
 {
-    "dinero": 4000,
-    "capullos": 200,
+    "dinero": 730,
+    "capullos": 0,
     "capucajas": 0,
+    "sedas1": 20,
+    "sedas2": 0,
+    "sedas3": 0,
     "sonido": true,
     "musica": true,
     "plots": [
@@ -30,10 +33,52 @@
             "sonido_maduro_reproducido": false
         },
         {
+            "etapa": 3,
+            "sembrada": true,
+            "sembrada_en": 1781638050.055841,
+            "sonido_maduro_reproducido": true
+        },
+        {
+            "etapa": 3,
+            "sembrada": true,
+            "sembrada_en": 1781638057.8932893,
+            "sonido_maduro_reproducido": true
+        },
+        {
             "etapa": 0,
             "sembrada": false,
             "sembrada_en": null,
             "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 3,
+            "sembrada": true,
+            "sembrada_en": 1781638048.0337253,
+            "sonido_maduro_reproducido": true
+        },
+        {
+            "etapa": 3,
+            "sembrada": true,
+            "sembrada_en": 1781638054.9631217,
+            "sonido_maduro_reproducido": true
         },
         {
             "etapa": 0,
@@ -66,10 +111,10 @@
             "sonido_maduro_reproducido": false
         },
         {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
+            "etapa": 3,
+            "sembrada": true,
+            "sembrada_en": 1781638053.133017,
+            "sonido_maduro_reproducido": true
         },
         {
             "etapa": 0,
@@ -102,55 +147,19 @@
             "sonido_maduro_reproducido": false
         },
         {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
+            "etapa": 3,
+            "sembrada": true,
+            "sembrada_en": 1781638051.5649273,
+            "sonido_maduro_reproducido": true
         }
     ],
-    "seeds_data": [
+    "seeds_data": [],
+    "cajas_data": [
+        {
+            "slot": 0
+        }
+    ],
+    "hojas_data": [
         {
             "slot": 0
         },
@@ -192,226 +201,115 @@
         },
         {
             "slot": 13
+        },
+        {
+            "slot": 14
+        },
+        {
+            "slot": 15
+        },
+        {
+            "slot": 16
+        },
+        {
+            "slot": 17
         }
     ],
-    "cajas_data": [],
-    "hojas_data": [],
-    "cajas_taller_data": [
-        {
-            "slot": 0,
-            "count": 10
-        },
-        {
-            "slot": 1,
-            "count": 10
-        },
-        {
-            "slot": 2,
-            "count": 10
-        },
-        {
-            "slot": 6,
-            "count": 10
-        },
-        {
-            "slot": 5,
-            "count": 10
-        },
-        {
-            "slot": 3,
-            "count": 10
-        },
-        {
-            "slot": 4,
-            "count": 10
-        },
-        {
-            "slot": 7,
-            "count": 10
-        },
-        {
-            "slot": 8,
-            "count": 5
-        }
-    ],
+    "cajas_taller_data": [],
     "worms_data": [
         {
-            "sembrada_en": 1230778307.6403828,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
+            "sembrada_en": 1781634706.8076766,
+            "guardado_en": 1781639970.4931045,
+            "edad": 2,
             "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "salud": 87.80376399999348,
+            "vivo": true,
             "pos_index": 0
         },
         {
-            "sembrada_en": 1230778307.9674013,
-            "guardado_en": 1781534058.7273395,
+            "sembrada_en": 1781638017.028952,
+            "guardado_en": 1781639970.4931045,
             "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "hambre": 86.90489821341187,
+            "salud": 100,
+            "vivo": true,
             "pos_index": 1
         },
         {
-            "sembrada_en": 1230778308.1704128,
-            "guardado_en": 1781534058.7273395,
+            "sembrada_en": 1781638017.223963,
+            "guardado_en": 1781639970.4931045,
             "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "hambre": 86.89963291266113,
+            "salud": 100,
+            "vivo": true,
             "pos_index": 2
         },
         {
-            "sembrada_en": 1230778308.3734243,
-            "guardado_en": 1781534058.7273395,
+            "sembrada_en": 1781638017.5489817,
+            "guardado_en": 1781639970.4931045,
             "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "hambre": 86.89085740926414,
+            "salud": 100,
+            "vivo": true,
             "pos_index": 3
         },
         {
-            "sembrada_en": 1230778308.6874425,
-            "guardado_en": 1781534058.7273395,
+            "sembrada_en": 1781638017.745993,
+            "guardado_en": 1781639970.4931045,
             "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "hambre": 86.88553810599,
+            "salud": 100,
+            "vivo": true,
             "pos_index": 4
         },
         {
-            "sembrada_en": 1230778308.890454,
-            "guardado_en": 1781534058.7273395,
+            "sembrada_en": 1781638017.8770003,
+            "guardado_en": 1781639970.4931045,
             "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "hambre": 86.88200090530067,
+            "salud": 100,
+            "vivo": true,
             "pos_index": 5
         },
         {
-            "sembrada_en": 1230778309.0134609,
-            "guardado_en": 1781534058.7273395,
+            "sembrada_en": 1781638018.0720115,
+            "guardado_en": 1781639970.4931045,
             "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "hambre": 86.87673560454994,
+            "salud": 100,
+            "vivo": true,
             "pos_index": 6
         },
         {
-            "sembrada_en": 1230778309.2154727,
-            "guardado_en": 1781534058.7273395,
+            "sembrada_en": 1781638018.202019,
+            "guardado_en": 1781639970.4931045,
             "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "hambre": 86.87322540190368,
+            "salud": 100,
+            "vivo": true,
             "pos_index": 7
         },
         {
-            "sembrada_en": 1230778309.4184842,
-            "guardado_en": 1781534058.7273395,
+            "sembrada_en": 1781638018.39803,
+            "guardado_en": 1781639970.4931045,
             "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
+            "hambre": 86.86793310310989,
+            "salud": 100,
+            "vivo": true,
             "pos_index": 8
-        },
-        {
-            "sembrada_en": 1230778309.6214957,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 9
-        },
-        {
-            "sembrada_en": 1230778309.8275077,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 10
-        },
-        {
-            "sembrada_en": 1230778310.0315194,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 11
-        },
-        {
-            "sembrada_en": 1230778310.1365254,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 12
-        },
-        {
-            "sembrada_en": 1230778310.3425372,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 13
-        },
-        {
-            "sembrada_en": 1230778310.4555435,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 14
-        },
-        {
-            "sembrada_en": 1230778310.6605554,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 15
-        },
-        {
-            "sembrada_en": 1230778310.865567,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 16
-        },
-        {
-            "sembrada_en": 1230778311.0705786,
-            "guardado_en": 1781534058.7273395,
-            "edad": 1,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 17
-        },
-        {
-            "sembrada_en": 1230779588.3895001,
-            "guardado_en": 1781534058.7273395,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 18
         }
     ],
     "caldera_data": [
         {
             "on": false,
             "nivel": 3,
-            "lleno": false
+            "lleno": false,
+            "lleno_en": null,
+            "tiempo": 120,
+            "tiempesp": 720,
+            "upcosta": 1000,
+            "sonido_maduro": false,
+            "sonido_maturo": false
         }
     ]
 }

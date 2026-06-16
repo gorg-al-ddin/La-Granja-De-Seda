@@ -1,4 +1,5 @@
 import pygame
+import time
 
 # ---------------------------------------------------------------------------
 # Base design resolution (original authoring resolution)
@@ -41,14 +42,8 @@ def sh(h):
 #constantos
 #---------------------------------------------------------------------------------
 CALDERA_TIEMPO1 = 600
-CALDERA_TIEMPO2 = 360
-CALDERA_TIEMPO3 = 120
 CALDERA_ESP1 = 120
-CALDERA_ESP2 = 360
-CALDERA_ESP3 = 720
 UPCOSTA1 = 500
-UPCOSTA2 = 1000
-
 
 # ---------------------------------------------------------------------------
 # Taller box dimensions (scaled from design values)
@@ -166,14 +161,28 @@ class Caldera:
         self.upcosta = UPCOSTA1
         self.tiempo = CALDERA_TIEMPO1
         self.tiempo_esp = CALDERA_ESP1
+        self.lleno_en: float | None = None
+        self.sonido_maduro_reproducido = False
+        self.sonido_maturo_reproducido = False
     def actualizar(self, sonidos):
-        if self.nivel == 2:
-            self.tiempo = CALDERA_TIEMPO2
-            self.tiempo_esp = CALDERA_ESP2
-            self.upcosta = UPCOSTA2
-        elif self.nivel == 3:
-            self.tiempo = CALDERA_TIEMPO3
-            self.tiempo_esp = CALDERA_ESP3
+        if not self.lleno or self.lleno_en is None:
+            return
+    
+        pasa = time.time() - self.lleno_en
+        if pasa >= self.tiempo + self.tiempo_esp:
+            if not self.sonido_maturo_reproducido:
+                sonidos.reproducir("burn")
+                self.sonido_maturo_reproducido = True
+            self.lleno = False
+            self.on = False
+            self.lleno_en = None
+            self.sonido_maduro_reproducido = False
+            self.sonido_maturo_reproducido = False
+        elif pasa >= self.tiempo:
+            if not self.sonido_maduro_reproducido:
+                sonidos.reproducir("boiling")
+                self.sonido_maduro_reproducido = True
+
     def dibujar(self, superficie, recursos, fuente):
         s = superficie        
         r = recursos
