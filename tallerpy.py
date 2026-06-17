@@ -1,5 +1,6 @@
 import pygame
 import time
+import math
 
 # ---------------------------------------------------------------------------
 # Base design resolution (original authoring resolution)
@@ -44,6 +45,23 @@ def sh(h):
 CALDERA_TIEMPO1 = 600
 CALDERA_ESP1 = 120
 UPCOSTA1 = 500
+
+#---------------------------------------------------------------------------
+#get_caltime
+#---------------------------------------------------------------------------
+def get_caltime(lleno_en, tiempo, esp):
+    if lleno_en is None: return "Is Not Cooking"
+    nes = (lleno_en + tiempo) - time.time()
+    if nes >= 0: 
+        mins = int(nes // 60)
+        secs = int(nes % 60)
+        return f"{mins:02}:{secs:02} Until Cook"
+    else: 
+        nes = (lleno_en + tiempo + esp) - time.time()
+        mins = int(nes // 60)
+        secs = int(nes % 60)
+        return f"{mins:02}:{secs:02} Until Burn!"
+
 
 # ---------------------------------------------------------------------------
 # Taller box dimensions (scaled from design values)
@@ -165,7 +183,7 @@ class Caldera:
         self.sonido_maduro_reproducido = False
         self.sonido_maturo_reproducido = False
     def actualizar(self, sonidos):
-        if not self.lleno or self.lleno_en is None:
+        if not self.lleno or self.lleno_en is None and not self.on:
             return
     
         pasa = time.time() - self.lleno_en
@@ -183,12 +201,20 @@ class Caldera:
                 sonidos.reproducir("boiling")
                 self.sonido_maduro_reproducido = True
 
-    def dibujar(self, superficie, recursos, fuente):
+    def dibujar(self, superficie, recursos, renderer):
+        ren = renderer
         s = superficie        
         r = recursos
-        text = f"{self.upcosta}$" if self.nivel < 3 else "MAX"
+        uptext = f"{self.upcosta}$" if self.nivel < 3 else "MAX"
         s.blit(r.upgrade, (self.upgrade.x - sw(20), self.upgrade.y - sh(28)))
-        s.blit(fuente.render(text, True, (0, 0, 0)), (self.upgrade.x + sw(37), self.upgrade.y + sh(4)))
+        s.blit(ren.fuente4.render(uptext, True, (0, 0, 0)), (self.upgrade.x + sw(37), self.upgrade.y + sh(4)))
+
+        o = sw(50)
+        oo = sh(55)
+        fuenter = ren.fuente5
+        tiemtext = fuenter.render((get_caltime(self.lleno_en, self.tiempo, self.tiempo_esp)), True, (0, 0, 0))
+        s.blit(r.tiembar, (self.caldera.x, self.caldera.y - sh(135)))
+        s.blit(tiemtext, (self.caldera.x + o, self.caldera.y - oo))
 
         b = sw(70)
         bb = sh(75)

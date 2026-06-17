@@ -1,8 +1,8 @@
 {
-    "dinero": 730,
-    "capullos": 0,
-    "capucajas": 0,
-    "sedas1": 20,
+    "dinero": 3216,
+    "capullos": 150,
+    "capucajas": 10,
+    "sedas1": 60,
     "sedas2": 0,
     "sedas3": 0,
     "sonido": true,
@@ -33,18 +33,6 @@
             "sonido_maduro_reproducido": false
         },
         {
-            "etapa": 3,
-            "sembrada": true,
-            "sembrada_en": 1781638050.055841,
-            "sonido_maduro_reproducido": true
-        },
-        {
-            "etapa": 3,
-            "sembrada": true,
-            "sembrada_en": 1781638057.8932893,
-            "sonido_maduro_reproducido": true
-        },
-        {
             "etapa": 0,
             "sembrada": false,
             "sembrada_en": null,
@@ -61,24 +49,6 @@
             "sembrada": false,
             "sembrada_en": null,
             "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 0,
-            "sembrada": false,
-            "sembrada_en": null,
-            "sonido_maduro_reproducido": false
-        },
-        {
-            "etapa": 3,
-            "sembrada": true,
-            "sembrada_en": 1781638048.0337253,
-            "sonido_maduro_reproducido": true
-        },
-        {
-            "etapa": 3,
-            "sembrada": true,
-            "sembrada_en": 1781638054.9631217,
-            "sonido_maduro_reproducido": true
         },
         {
             "etapa": 0,
@@ -111,10 +81,34 @@
             "sonido_maduro_reproducido": false
         },
         {
-            "etapa": 3,
-            "sembrada": true,
-            "sembrada_en": 1781638053.133017,
-            "sonido_maduro_reproducido": true
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
         },
         {
             "etapa": 0,
@@ -147,18 +141,20 @@
             "sonido_maduro_reproducido": false
         },
         {
-            "etapa": 3,
-            "sembrada": true,
-            "sembrada_en": 1781638051.5649273,
-            "sonido_maduro_reproducido": true
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
+        },
+        {
+            "etapa": 0,
+            "sembrada": false,
+            "sembrada_en": null,
+            "sonido_maduro_reproducido": false
         }
     ],
     "seeds_data": [],
-    "cajas_data": [
-        {
-            "slot": 0
-        }
-    ],
+    "cajas_data": [],
     "hojas_data": [
         {
             "slot": 0
@@ -201,110 +197,29 @@
         },
         {
             "slot": 13
-        },
-        {
-            "slot": 14
-        },
-        {
-            "slot": 15
-        },
-        {
-            "slot": 16
-        },
-        {
-            "slot": 17
         }
     ],
-    "cajas_taller_data": [],
-    "worms_data": [
+    "cajas_taller_data": [
         {
-            "sembrada_en": 1781634706.8076766,
-            "guardado_en": 1781639970.4931045,
-            "edad": 2,
-            "hambre": 100,
-            "salud": 87.80376399999348,
-            "vivo": true,
-            "pos_index": 0
+            "slot": 7,
+            "count": 10
         },
         {
-            "sembrada_en": 1781638017.028952,
-            "guardado_en": 1781639970.4931045,
-            "edad": 1,
-            "hambre": 86.90489821341187,
-            "salud": 100,
-            "vivo": true,
-            "pos_index": 1
+            "slot": 8,
+            "count": 10
         },
         {
-            "sembrada_en": 1781638017.223963,
-            "guardado_en": 1781639970.4931045,
-            "edad": 1,
-            "hambre": 86.89963291266113,
-            "salud": 100,
-            "vivo": true,
-            "pos_index": 2
-        },
-        {
-            "sembrada_en": 1781638017.5489817,
-            "guardado_en": 1781639970.4931045,
-            "edad": 1,
-            "hambre": 86.89085740926414,
-            "salud": 100,
-            "vivo": true,
-            "pos_index": 3
-        },
-        {
-            "sembrada_en": 1781638017.745993,
-            "guardado_en": 1781639970.4931045,
-            "edad": 1,
-            "hambre": 86.88553810599,
-            "salud": 100,
-            "vivo": true,
-            "pos_index": 4
-        },
-        {
-            "sembrada_en": 1781638017.8770003,
-            "guardado_en": 1781639970.4931045,
-            "edad": 1,
-            "hambre": 86.88200090530067,
-            "salud": 100,
-            "vivo": true,
-            "pos_index": 5
-        },
-        {
-            "sembrada_en": 1781638018.0720115,
-            "guardado_en": 1781639970.4931045,
-            "edad": 1,
-            "hambre": 86.87673560454994,
-            "salud": 100,
-            "vivo": true,
-            "pos_index": 6
-        },
-        {
-            "sembrada_en": 1781638018.202019,
-            "guardado_en": 1781639970.4931045,
-            "edad": 1,
-            "hambre": 86.87322540190368,
-            "salud": 100,
-            "vivo": true,
-            "pos_index": 7
-        },
-        {
-            "sembrada_en": 1781638018.39803,
-            "guardado_en": 1781639970.4931045,
-            "edad": 1,
-            "hambre": 86.86793310310989,
-            "salud": 100,
-            "vivo": true,
-            "pos_index": 8
+            "slot": 9,
+            "count": 10
         }
     ],
+    "worms_data": [],
     "caldera_data": [
         {
-            "on": false,
+            "on": true,
             "nivel": 3,
-            "lleno": false,
-            "lleno_en": null,
+            "lleno": true,
+            "lleno_en": 1781726607.3592803,
             "tiempo": 120,
             "tiempesp": 720,
             "upcosta": 1000,

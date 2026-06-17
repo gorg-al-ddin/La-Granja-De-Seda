@@ -406,6 +406,7 @@ class GestorRecursos:
         self.musica_on  = cargar_imagen("assets/musica on.png",  (btn_w, btn_h), alfa=True)
         self.musica_off = cargar_imagen("assets/musica off.png", (btn_w, btn_h), alfa=True)
 
+        self.tiembar = cargar_imagen("assets/dispositivos/tiembar.png", (sw(260), sh(160)), alfa=True)
         self.upgrade = cargar_imagen("assets/dispositivos/upgrade.png", (sw(130), sh(80)), alfa=True)
         self.horno_off = cargar_imagen("assets/dispositivos/horno off.png", (HW, HH), alfa=True)
         self.horno_on = cargar_imagen("assets/dispositivos/horno on.png", (HW, HH), alfa=True)
@@ -910,7 +911,7 @@ class Renderizador:
         self.fuente2 = pygame.font.Font(None, sh(36))
         self.fuente3 = pygame.font.Font(None, sh(23))
         self.fuente4 = pygame.font.Font(None, sh(21))
-        
+        self.fuente5 = pygame.font.Font(None, sh(30))
 
     def _texto(self, texto, color=(200, 200, 0)):
         return self.fuente.render(texto, True, color)
@@ -972,7 +973,7 @@ class Renderizador:
         s.blit(self._texto(f"{estado.dinero}$"),           sp(660, 36))
         s.blit(self._texto(f"{len(estado.cajas_taller)} box"), sp(770, 36))
 
-        estado.caldera.dibujar(s, r, self.fuente4)
+        estado.caldera.dibujar(s, r, self)
         
         for caja in estado.cajas_taller:
             if not caja.arrastrando:
@@ -1065,6 +1066,7 @@ class ManejadorEntrada:
             if cal.on:
                 cal.lleno_en = time.time()
             else:
+                if cal.lleno_en is None: return
                 pasa = time.time() - cal.lleno_en
                 cal.lleno_en = None        
                 if pasa > cal.tiempo and pasa < cal.tiempo + cal.tiempo_esp:
@@ -1078,15 +1080,13 @@ class ManejadorEntrada:
         if cal.upgrade.collidepoint(pos):
             if cal.nivel < 3 and estado.dinero >= cal.upcosta:
                 estado.dinero -= cal.upcosta; cal.nivel += 1; sonidos.reproducir("sell")
-                if cal.nivel == 2:
-                    cal.tiempo = CALDERA_TIEMPO2
-                    cal.tiempo_esp = CALDERA_ESP2
-                    cal.upcosta = UPCOSTA2
-                elif cal.nivel == 3:
-                    cal.tiempo = CALDERA_TIEMPO3
-                    cal.tiempo_esp = CALDERA_ESP3
-            else:
-                sonidos.reproducir("error"); return
+            else: sonidos.reproducir("error")  
+            if cal.nivel == 2:
+                cal.tiempo = CALDERA_TIEMPO2
+                cal.tiempo_esp = CALDERA_ESP2
+                cal.upcosta = UPCOSTA2
+            elif cal.nivel == 3:
+                cal.tiempo = CALDERA_TIEMPO3; cal.tiempo_esp = CALDERA_ESP3
 
     def _click_habitacion(self, pos, estado, sonidos):
         if rect_salida_habitacion.collidepoint(pos):
@@ -1199,6 +1199,7 @@ class ManejadorEntrada:
                 for caja in estado.cajas_taller:
                     if not cal.lleno and caja.rect.colliderect(cal.caldera):
                         cal.lleno = True
+                        if cal.on: cal.lleno_en = time.time()
                         estado.capucajas = caja.count
                         estado.cajas_taller.remove(caja)
                         sonidos.reproducir("liquid")
