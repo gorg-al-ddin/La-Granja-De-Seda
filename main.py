@@ -366,6 +366,10 @@ class GestorRecursos:
         CAW, CAH = tallerpy.CALDERA_W, tallerpy.CALDERA_H
         HW, HH = tallerpy.HORNO_W, tallerpy.HORNO_H
 
+        RU_W, RU_H = tallerpy.RUW, tallerpy.RUH
+        R_W, R_H = tallerpy.RW, tallerpy.RH
+        CE_W, CE_H = tallerpy.CEW, tallerpy.CEH
+
         # UI button sprite size (scales with resolution)
         btn_w, btn_h = sw(200), sh(140)
 
@@ -417,6 +421,20 @@ class GestorRecursos:
         self.c3a = cargar_imagen("assets/dispositivos/caldera3a.png", (CAW, CAH), alfa=True)
         self.c3b = cargar_imagen("assets/dispositivos/caldera3b.png", (CAW, CAH), alfa=True)
 
+        self.ru1 = cargar_imagen("assets/dispositivos/rueca1.png", (RU_W, RU_H), alfa=True)
+        self.ru2 = cargar_imagen("assets/dispositivos/rueca2.png", (RU_W, RU_H), alfa=True)
+        self.ru3 = cargar_imagen("assets/dispositivos/rueca3.png", (RU_W, RU_H), alfa=True)
+        self.ru4 = cargar_imagen("assets/dispositivos/rueca4.png", (RU_W, RU_H), alfa=True)
+
+        self.cesto = cargar_imagen("assets/dispositivos/cesto.png", (CE_W, CE_H), alfa=True)
+        self.cesta = cargar_imagen("assets/dispositivos/cesta.png", (CE_W, CE_H), alfa=True)
+
+        self.rueda = []
+        for i in range(15):
+            ii = i + 1
+            self.rueda.append(cargar_imagen(f"assets/dispositivos/anim/{ii}.png", (R_W, R_H), alfa=True))
+
+
 # ---------------------------------------------------------------------------
 # Gestor de sonido
 # ---------------------------------------------------------------------------
@@ -450,8 +468,11 @@ class GestorSonido:
                     "boiling": pygame.mixer.Sound("sounds/boiling.wav"),
                     "burn": pygame.mixer.Sound("sounds/burn.wav"),
                     "boiling": pygame.mixer.Sound("sounds/boiling.wav"),
-                    "burn": pygame.mixer.Sound("sounds/burn.wav")
+                    "burn": pygame.mixer.Sound("sounds/burn.wav"),
+                    "shling": pygame.mixer.Sound("sounds/shling.wav"),
+                    "spinn": pygame.mixer.Sound("sounds/spinn.wav")
                 }
+                self._sonidos["spinn"].set_volume(0.2)
             except Exception:
                 self._sonidos = {}
                 self._mixer_available = False
@@ -489,19 +510,19 @@ class EstadoJuego:
         self.hojas:    list[CajaHojas] = []
         self.gusanos:  list[Gusano]    = []
         self.caldera = tallerpy.Caldera(sw(tallerpy.CALDERA_X), sh(tallerpy.CALDERA_Y))
+        self.rueca = tallerpy.Rueca(sw(tallerpy.RUX), sh(tallerpy.RUY))
         self.sala = "granja"
         self.config_abierta = False
         self.rect_tijeras   = pygame.Rect(*TIJERAS_INICIO, sw(80), sh(80))
         self.arrastrando_tijeras = False
+        self._ru_origen = (0, 0)
         self.semilla_seleccionada: Parcela | None    = None
         self._origen_semilla = (0, 0)
         self.hoja_seleccionada: CajaHojas | None     = None
         self._origen_hoja    = (0, 0)
         self.gusano_seleccionado: Gusano | None      = None
         self.gusano_info = None
-        self.sedas1 = 0
-        self.sedas2 = 0
-        self.sedas3 = 0
+        self.sedas = 0
         self.capullos   = 0
         self.capucajas  = 0
         self.cajas_taller: list = []
@@ -516,9 +537,15 @@ class EstadoJuego:
         self.dinero   = datos.get("dinero",    100)
         self.capullos = datos.get("capullos",  0)
         self.capucajas = datos.get("capucajas", 0)
-        self.sedas1 = datos.get("sedas1", 0)
-        self.sedas2 = datos.get("sedas2", 0)
-        self.sedas3 = datos.get("sedas3", 0)
+        self.sedas = datos.get("sedas", 0)
+
+        for rdatos in datos.get("rueca_data", []):
+            self.rueca.on = rdatos["on"]
+            self.rueca.lleno = rdatos["lleno"]
+            self.rueca.lleno_en = rdatos["lleno_en"]
+            self.rueca.count_ces = rdatos["count_ces"]
+            self.rueca.count_tra = rdatos["count_tra"]
+            self.rueca.estapa = rdatos["estapa"]
 
         for cdatos in datos.get("caldera_data", []):
             self.caldera.on = cdatos["on"]
@@ -649,9 +676,7 @@ class EstadoJuego:
             "dinero":    self.dinero,
             "capullos":  self.capullos,
             "capucajas": self.capucajas,
-            "sedas1": self.sedas1,
-            "sedas2": self.sedas2,
-            "sedas3": self.sedas3,
+            "sedas": self.sedas,
             "sonido": True,
             "musica": True,
             "plots": [p.a_dict() for p in self.parcelas],
@@ -695,7 +720,17 @@ class EstadoJuego:
                     "sonido_maduro": self.caldera.sonido_maduro_reproducido,
                     "sonido_maturo": self.caldera.sonido_maturo_reproducido
                     }
-                ]
+                ],
+            "rueca_data": [
+                {
+                    "on": self.rueca.on,
+                    "estapa": self.rueca.estapa,
+                    "lleno": self.rueca.lleno,
+                    "count_ces": self.rueca.count_ces,
+                    "count_tra": self.rueca.count_tra,
+                    "lleno_en": self.rueca.lleno_en
+                }
+            ]
         }
 
     # ------------------------------------------------------------------
@@ -840,7 +875,7 @@ def cargar_juego() -> dict:
     return {
         "seeds_data": [{"slot": i} for i in range(14)],
         "plots": [], "cajas_data": [], "hojas_data": [],
-        "cajas_taller_data": [], "dinero": 100, "worms_data": [], "caldera_data": [],
+        "cajas_taller_data": [], "dinero": 100, "worms_data": [], "caldera_data": [], "rueca_data": [],
         "sonido": True, "musica": True,
     }
 
@@ -966,7 +1001,7 @@ class Renderizador:
         s.blit(self._texto(f"{len(estado.cajas)} box"),    sp(357, 675))
         s.blit(self._texto(f"{estado.capullos} Kg"),       sp(540, 675))
 
-    def dibujar_taller(self, estado: EstadoJuego):
+    def dibujar_taller(self, estado: EstadoJuego, sonidos: GestorSonido):
         s, r = self.superficie, self.recursos
         s.blit(r.fondo_taller, (0, 0))
         s.blit(self._texto("Back To The Farm"),            sp( 70, 35))
@@ -974,6 +1009,7 @@ class Renderizador:
         s.blit(self._texto(f"{len(estado.cajas_taller)} box"), sp(770, 36))
 
         estado.caldera.dibujar(s, r, self)
+        estado.rueca.dibujar(s, r, sonidos, self)
         
         for caja in estado.cajas_taller:
             if not caja.arrastrando:
@@ -1052,6 +1088,14 @@ class ManejadorEntrada:
     def _click_taller(self, pos, estado, sonidos): 
         if rect_salida_taller.collidepoint(pos):
             estado.sala = "granja"; sonidos.reproducir("click"); return
+        ruc = estado.rueca
+        if ruc.rueca.collidepoint(pos):
+            if ruc.estapa == 4:
+                PlaceHolder = ruc.count_tra; ruc.count_tra = 0
+                ruc.lleno_en = None; ruc.estapa = 1; ruc.on = False; sonidos.reproducir("shling"); return
+        if ruc.cesta.collidepoint(pos):
+            estado._ru_origen = (ruc.cesta.x, ruc.cesta.y)
+            ruc.arrastrando = True
         for caja in estado.cajas_taller:
             if caja.rect.collidepoint(pos):
                 estado.caja_taller_seleccionada = caja
@@ -1070,7 +1114,8 @@ class ManejadorEntrada:
                 pasa = time.time() - cal.lleno_en
                 cal.lleno_en = None        
                 if pasa > cal.tiempo and pasa < cal.tiempo + cal.tiempo_esp:
-                    estado.sedas1 += estado.capucajas
+                    estado.rueca.count_ces += estado.capucajas
+                    estado.rueca.lleno = True
                     estado.capucajas = 0
                     cal.lleno = False
                     cal.sonido_maduro_reproducido = False
@@ -1163,8 +1208,9 @@ class ManejadorEntrada:
     def manejar_movimiento(self, pos, estado: EstadoJuego, sonidos: GestorSonido):
         if estado.sala == "taller":
             if estado.caja_taller_seleccionada and estado.caja_taller_seleccionada.arrastrando:
-                estado.caja_taller_seleccionada.rect.center = pos
-            return
+                estado.caja_taller_seleccionada.rect.center = pos; return
+            elif estado.rueca.arrastrando: estado.rueca.cesta.center = pos; return
+
         if estado.sala == "habitacion":
             if estado.gusano_seleccionado and estado.gusano_seleccionado.arrastrando:
                 estado.gusano_seleccionado.rect.center = pos
@@ -1193,6 +1239,15 @@ class ManejadorEntrada:
 
     def manejar_soltar(self, estado: EstadoJuego, sonidos: GestorSonido):
         if estado.sala == "taller":
+            if estado.rueca.arrastrando:
+                ruc = estado.rueca
+                if not ruc.on and ruc.lleno and ruc.cesta.colliderect(ruc.rueca):
+                    ruc.on = True
+                    ruc.lleno = False
+                    ruc.lleno_en = time.time(); ruc.count_tra = ruc.count_ces; ruc.count_ces = 0
+                ruc.cesta.x, ruc.cesta.y = estado._ru_origen
+                ruc.arrastrando = False
+                
             dragged = estado.caja_taller_seleccionada
             if dragged:
                 cal = estado.caldera
@@ -1336,6 +1391,7 @@ def principal():
 
         #Actualizar
         estado.caldera.actualizar(sonidos)
+        estado.rueca.actualizar()
         for parcela in estado.parcelas:
             parcela.actualizar(sonidos)
         for gusano in estado.gusanos:
@@ -1348,7 +1404,7 @@ def principal():
         elif estado.sala == "habitacion":
             renderizador.dibujar_habitacion(estado)
         elif estado.sala == "taller":
-            renderizador.dibujar_taller(estado)
+            renderizador.dibujar_taller(estado, sonidos)
         else:
             renderizador.dibujar_granja(estado)
 

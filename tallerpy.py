@@ -46,8 +46,12 @@ CALDERA_TIEMPO1 = 600
 CALDERA_ESP1 = 120
 UPCOSTA1 = 500
 
+RUECA_TIEMPO = 600
+RUCESTAPA1 = 0
+RUCESTAPA2 = 300
+
 #---------------------------------------------------------------------------
-#get_caltime
+#GET_TIME
 #---------------------------------------------------------------------------
 def get_caltime(lleno_en, tiempo, esp):
     if lleno_en is None: return "Is Not Cooking"
@@ -62,6 +66,14 @@ def get_caltime(lleno_en, tiempo, esp):
         secs = int(nes % 60)
         return f"{mins:02}:{secs:02} Until Burn!"
 
+def get_ructime(lleno_en, tiempo, count):
+    if lleno_en is None: return "Is Not Spinning"
+    nes = (lleno_en + tiempo) - time.time()
+    if nes >= 0:
+        mins = int(nes // 60)
+        secs = int(nes % 60)
+        return f"{mins:02}:{secs:02} Until Spinn"
+    else: return f"Spinned {count} Kg"
 
 # ---------------------------------------------------------------------------
 # Taller box dimensions (scaled from design values)
@@ -75,6 +87,15 @@ _HORNO_W_BASE = 180
 _HORNO_H_BASE = 160
 CALDERA_X = 80
 CALDERA_Y = 240
+
+RUX = 345
+RUY = 240
+_RUW_B = 420
+_RUH_B = 400
+_RW_B = 200
+_RH_B = 200
+_CEW_B = 120
+_CEH_B = 80
 
 def get_caja_size():
     return sw(_CAJA_W_BASE), sh(_CAJA_H_BASE)
@@ -90,7 +111,6 @@ def get_horno_size():
     return sw(_HORNO_W_BASE), sh(_HORNO_H_BASE)
 
 
-
 # Simple module-level properties accessed as tallerpy.CAJA_W / tallerpy.CAJA_H
 # We keep them as functions that main.py calls, but also expose the base for
 # the resource loader (images are loaded once at startup using current scale).
@@ -101,6 +121,13 @@ CALDERA_W = _CALDERA_W_BASE
 CALDERA_H = _CALDERA_H_BASE
 HORNO_W = _HORNO_W_BASE
 HORNO_H = _HORNO_H_BASE
+
+RUW = _RUW_B
+RUH = _RUH_B
+RW = _RW_B
+RH = _RH_B
+CEW = _CEW_B
+CEH =_CEH_B
 
 # ---------------------------------------------------------------------------
 # Taller grid (design-space constants)
@@ -131,7 +158,8 @@ SLOTS_CAJA_TALLER = [posicion_caja_taller(i) for i in range(TOTAL_SLOTS_TALLER)]
 
 def init_scale(ancho, alto):
     """Call this once after pygame.display.set_mode() to lock in the scale."""
-    global ANCHO_PANTALLA, ALTO_PANTALLA, CAJA_W, CAJA_H, SLOTS_CAJA_TALLER
+    global ANCHO_PANTALLA, ALTO_PANTALLA, CAJA_W, CAJA_H, SLOTS_CAJA_TALLER, CALDERA_W, CALDERA_H, HORNO_W, HORNO_H
+    global RUW, RUH ,RW, RH, CEW, CEH
     ANCHO_PANTALLA    = ancho
     ALTO_PANTALLA     = alto
     CAJA_W            = sw(_CAJA_W_BASE)
@@ -140,6 +168,12 @@ def init_scale(ancho, alto):
     CALDERA_H = sh(_CALDERA_H_BASE)
     HORNO_W = sw(_HORNO_W_BASE)
     HORNO_H = sh(_HORNO_H_BASE)
+    RUW = sw(_RUW_B)
+    RUH = sh(_RUH_B)
+    RW = sw(_RW_B)
+    RH = sh(_RH_B)
+    CEW = sw(_CEW_B)
+    CEH = sh(_CEH_B)
     SLOTS_CAJA_TALLER = [posicion_caja_taller(i) for i in range(TOTAL_SLOTS_TALLER)]
 
 
@@ -240,9 +274,78 @@ class Caldera:
             elif self.nivel == 3:
                 s.blit(r.c3b, (self.caldera.x - d, self.caldera.y - dd))
                 
-        
+#######################################################################       
 
+class Rueca:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.rueca = pygame.Rect(self.x, self.y, sw(_RUW_B) - sw(155), sh(_RUH_B) - sh(220))
+        self.cesta = pygame.Rect(self.x + sw(270), self.y + sh(100), sw(_CEW_B) - sw(45), sh(_CEH_B))
+        self.arrastrando = False
+        self.lleno = False
+        self.on = False
+        self.estapa = 1     
+        self.count_ces = 0
+        self.count_tra = 0
+        self.tiempo = 60 * max(10, self.count_tra)
+        self.lleno_en: float | None = None
+        self.anim_index = 0
+        self.anim_frame_duration = 15
+        self.anim_last_update = pygame.time.get_ticks()
+    def actualizar(self):
+        if self.count_ces > 0: self.lleno = True
+        if self.count_tra > 0: self.on = True
+        if self.lleno_en is None: self.estapa = 1
+        else:
+            pasa = time.time() - self.lleno_en
+            if pasa >= RUCESTAPA1 and self.estapa < 2: self.estapa = 2
+            if pasa >= RUCESTAPA2 and self.estapa < 3: self.estapa = 3
+            if pasa >= self.tiempo and self.estapa < 4: self.estapa = 4
+
+    def animar(self, recursos, sonidos):
+        if not self.on or self.estapa == 4:
+            self.anim_index = 0
+            self.anim_last_update = pygame.time.get_ticks()
+            return recursos.rueda[0]
+
+        ahora = pygame.time.get_ticks()
+        if ahora - self.anim_last_update >= self.anim_frame_duration:
+            self.anim_last_update = ahora
+            self.anim_index += 1
+            if self.anim_index >= 7:
+                sonidos.reproducir("spinn")
+            if self.anim_index >= len(recursos.rueda):
+                self.anim_index = 0
+        return recursos.rueda[self.anim_index]
+
+    def dibujar(self, s, r, so, ren):
+        l, ll = self.rueca.x - sw(80), self.rueca.y - sh(120)
+        c, cc = self.cesta.x - sw(20), self.cesta.y
+        s.blit(r.tiembar, (self.rueca.x + sw(0), self.rueca.y - sh(130)))
+
+        frame = self.animar(r, so)
+        s.blit(frame, (self.x + sw(145), self.y - sh(25)))
         
+        if not self.on:
+            s.blit(r.ru1, (l, ll))
+        else:
+            if self.estapa == 2:
+                s.blit(r.ru2, (l, ll))
+            elif self.estapa == 3:
+                s.blit(r.ru3, (l, ll))
+            elif self.estapa == 4:
+                s.blit(r.ru4, (l, ll))
+
+        if self.lleno: s.blit(r.cesta, (c, cc))
+        else: s.blit(r.cesto, (c, cc))
+        tiemtext = ren.fuente5.render(get_ructime(self.lleno_en, self.tiempo, self.count_tra), True, (0, 0, 0))
+        s.blit(ren.fuente.render(f"{self.count_ces} Kg", True, (0, 0, 0)), (c + sw(40), cc + sh(45)))
+        s.blit(tiemtext, (self.rueca.x + sw(50), self.rueca.y -sh(55)))
+    
+
+
+
 
 
 
