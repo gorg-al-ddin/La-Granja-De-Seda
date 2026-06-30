@@ -79,6 +79,7 @@ MAX_GUSANOS        = 20
 PRECIO_CAPULLO     = 6
 COSTO_BASE_TALLER  = 15
 PRECIO_TALLER_POR_CAJA = 3
+COLOR_PRECIO = 8
 
 
 CALDERA_TIEMPO2 = 360
@@ -370,6 +371,11 @@ class GestorRecursos:
         R_W, R_H = tallerpy.RW, tallerpy.RH
         CE_W, CE_H = tallerpy.CEW, tallerpy.CEH
 
+        COW, COH = tallerpy.COLOR_W, tallerpy.COLOR_H
+        HIW, HIH = tallerpy.HIW, tallerpy.HIH
+        CIW, CIH = tallerpy.CIW, tallerpy.CIH
+
+
         # UI button sprite size (scales with resolution)
         btn_w, btn_h = sw(200), sh(140)
 
@@ -435,6 +441,19 @@ class GestorRecursos:
             self.rueda.append(cargar_imagen(f"assets/dispositivos/anim/{ii}.png", (R_W, R_H), alfa=True))
 
 
+        self.colorado = cargar_imagen("assets/dispositivos/colorado.png", (COW, COH), alfa=True)
+        self.hilo = cargar_imagen("assets/dispositivos/hilo.png", (HIW, HIH), alfa=True)
+        self.hiloroja = cargar_imagen("assets/dispositivos/hiloroja.png", (HIW, HIH), alfa=True)
+        self.hiloazul = cargar_imagen("assets/dispositivos/hiloazul.png", (HIW, HIH), alfa=True)
+        self.hiloama = cargar_imagen("assets/dispositivos/hiloama.png", (HIW, HIH), alfa=True)
+        self.hilobla = cargar_imagen("assets/dispositivos/hilobla.png", (HIW, HIH), alfa=True)
+        self.bucbla = cargar_imagen("assets/dispositivos/bucbla.png", (CIW, CIH), alfa=True)
+        self.bucroja = cargar_imagen("assets/dispositivos/bucroja.png", (CIW, CIH), alfa=True)
+        self.bucazul = cargar_imagen("assets/dispositivos/bucazul.png", (CIW, CIH), alfa=True)
+        self.bucama = cargar_imagen("assets/dispositivos/bucama.png", (CIW, CIH), alfa=True)
+
+        
+
 # ---------------------------------------------------------------------------
 # Gestor de sonido
 # ---------------------------------------------------------------------------
@@ -470,7 +489,8 @@ class GestorSonido:
                     "boiling": pygame.mixer.Sound("sounds/boiling.wav"),
                     "burn": pygame.mixer.Sound("sounds/burn.wav"),
                     "shling": pygame.mixer.Sound("sounds/shling.wav"),
-                    "spinn": pygame.mixer.Sound("sounds/spinn.wav")
+                    "spinn": pygame.mixer.Sound("sounds/spinn.wav"),
+                    "color": pygame.mixer.Sound("sounds/color.wav")
                 }
                 self._sonidos["spinn"].set_volume(0.2)
             except Exception:
@@ -511,6 +531,7 @@ class EstadoJuego:
         self.gusanos:  list[Gusano]    = []
         self.caldera = tallerpy.Caldera(sw(tallerpy.CALDERA_X), sh(tallerpy.CALDERA_Y))
         self.rueca = tallerpy.Rueca(sw(tallerpy.RUX), sh(tallerpy.RUY))
+        self.colorado = tallerpy.Colorado(sw(tallerpy.COX), sh(tallerpy.COY))
         self.sala = "granja"
         self.config_abierta = False
         self.rect_tijeras   = pygame.Rect(*TIJERAS_INICIO, sw(80), sh(80))
@@ -522,22 +543,39 @@ class EstadoJuego:
         self._origen_hoja    = (0, 0)
         self.gusano_seleccionado: Gusano | None      = None
         self.gusano_info = None
-        self.sedas = 0
+        #
+        self.sedas_blanc = 0
+        self.sedas_roja = 0
+        self.sedas_azul = 0
+        self.sedas_amar = 0
+        #
         self.capullos   = 0
         self.capucajas  = 0
         self.cajas_taller: list = []
         self.caja_taller_seleccionada = None
         self._origen_caja_taller  = (0, 0)
         self._origen_slot_caja_taller = 0
+        self.origen_color = (0, 0)
 
     # ------------------------------------------------------------------
     # Inicializar desde guardado
     # -----------c-------------------------------
     def construir_desde_guardado(self, datos: dict):
+        self.sala = datos.get("sala", "granja")
         self.dinero   = datos.get("dinero",    100)
         self.capullos = datos.get("capullos",  0)
         self.capucajas = datos.get("capucajas", 0)
-        self.sedas = datos.get("sedas", 0)
+        self.sedas_blanc = datos.get("sedas_blanc", 0)
+        self.sedas_roja = datos.get("sedas_roja", 0)
+        self.sedas_azul = datos.get("sedas_azul", 0)
+        self.sedas_amar = datos.get("sedas_amar", 0)
+
+        for codatos in datos.get("codatos", []):
+            self.colorado.hilocolor = codatos["hilocolor"]
+            self.colorado.hilo_count = codatos["hilo_count"]
+            self.colorado.roja.count = codatos["roja_count"]
+            self.colorado.azul.count = codatos["azul_count"]
+            self.colorado.amar.count = codatos["amar_count"]
 
         for rdatos in datos.get("rueca_data", []):
             self.rueca.on = rdatos["on"]
@@ -673,10 +711,14 @@ class EstadoJuego:
     def a_dict(self) -> dict:
         now = time.time()
         return {
+            "sala": self.sala,
             "dinero":    self.dinero,
             "capullos":  self.capullos,
             "capucajas": self.capucajas,
-            "sedas": self.sedas,
+            "sedas_blanc": self.sedas_blanc,
+            "sedas_roja": self.sedas_roja,
+            "sedas_azul": self.sedas_azul,
+            "sedas_amar": self.sedas_amar,
             "sonido": True,
             "musica": True,
             "plots": [p.a_dict() for p in self.parcelas],
@@ -729,6 +771,15 @@ class EstadoJuego:
                     "count_ces": self.rueca.count_ces,
                     "count_tra": self.rueca.count_tra,
                     "lleno_en": self.rueca.lleno_en
+                }
+                ],
+            "codatos": [
+                {
+                    "hilocolor": self.colorado.hilocolor,
+                    "hilo_count": self.colorado.hilo_count,
+                    "roja_count": self.colorado.roja.count,
+                    "azul_count": self.colorado.azul.count,
+                    "amar_count": self.colorado.amar.count
                 }
             ]
         }
@@ -875,7 +926,8 @@ def cargar_juego() -> dict:
     return {
         "seeds_data": [{"slot": i} for i in range(14)],
         "plots": [], "cajas_data": [], "hojas_data": [],
-        "cajas_taller_data": [], "dinero": 100, "worms_data": [], "caldera_data": [], "rueca_data": [],
+        "cajas_taller_data": [], "sala": "granja", "dinero": 100,
+        "worms_data": [], "caldera_data": [], "rueca_data": [], "codatos": [],
         "sonido": True, "musica": True,
     }
 
@@ -889,7 +941,7 @@ def _build_ui_rects():
     global rect_puerta_habitacion, rect_puerta_tienda, rect_puerta_taller
     global rect_camion, rect_boton_config
     global rect_toggle_sonido, rect_toggle_musica, rect_atras
-    global rect_salida_tienda, rect_semilla_tienda, rect_hoja_tienda
+    global rect_salida_tienda, rect_semilla_tienda, rect_hoja_tienda, roja_rect, azul_rect, amarect
     global rect_gusano_tienda, rect_vender_capullos
     global rect_salida_habitacion, rect_basura_habitacion, rect_taxi_capullos_habitacion
     global rect_salida_taller
@@ -912,6 +964,9 @@ def _build_ui_rects():
     rect_hoja_tienda     = pct_rect(185/BASE_W,  50/BASE_H, 165/BASE_W, 135/BASE_H)
     rect_gusano_tienda   = pct_rect( 95/BASE_W, 345/BASE_H, 175/BASE_W,  70/BASE_H)
     rect_vender_capullos = pct_rect(370/BASE_W,  50/BASE_H, 175/BASE_W, 125/BASE_H)
+    roja_rect = pct_rect(640/BASE_W, 265/BASE_H, 45/BASE_W, 65/BASE_H)
+    azul_rect = pct_rect(700/BASE_W, 265/BASE_H, 45/BASE_W, 65/BASE_H)
+    amarect = pct_rect(755/BASE_W, 265/BASE_H, 45/BASE_W, 65/BASE_H)
 
     # Habitacion
     rect_salida_habitacion          = pct_rect( 20/BASE_W,  30/BASE_H, 230/BASE_W,  70/BASE_H)
@@ -930,6 +985,7 @@ rect_salida_tienda = rect_semilla_tienda = rect_hoja_tienda = None
 rect_gusano_tienda = rect_vender_capullos = None
 rect_salida_habitacion = rect_basura_habitacion = rect_taxi_capullos_habitacion = None
 rect_salida_taller = None
+roja_rect = azul_rect = amarect = None
 
 
 # ---------------------------------------------------------------------------
@@ -990,6 +1046,10 @@ class Renderizador:
         s.blit(self.fuente.render("Its The",    True, (0, 0, 0)),          sp(150, 270))
         s.blit(self.fuente1.render("Silk",      True, (50, 0, 100)),       sp(120, 290))
         s.blit(self.fuente.render(f"Season({PRECIO_GUSANO}$)", True, (0,0,0)), sp(155, 290))
+        s.blit(self.fuente.render("Paint", True, (100, 0, 0)), sp(670, 360))
+        s.blit(self.fuente.render("By", True, (0, 100, 0)), sp(725, 360))
+        s.blit(self.fuente.render(f"La Colora", True, (0, 0, 150)), sp(670, 380))
+        s.blit(self.fuente.render(f"({COLOR_PRECIO}$)", True, (0, 0, 0)), sp(750, 380))
 
         s.blit(self._texto1("Seeds"),      sp(180, 640))
         s.blit(self._texto1("Leaves"),     sp(360, 640))
@@ -1000,16 +1060,25 @@ class Renderizador:
         s.blit(self._texto(f"{len(estado.semillas)}"),     sp(200, 675))
         s.blit(self._texto(f"{len(estado.cajas)} box"),    sp(357, 675))
         s.blit(self._texto(f"{estado.capullos} Kg"),       sp(540, 675))
+        reels = estado.sedas_blanc + estado.sedas_roja + estado.sedas_azul + estado.sedas_amar
+        s.blit(self._texto(f"{reels} reels"), sp(725, 675))
 
     def dibujar_taller(self, estado: EstadoJuego, sonidos: GestorSonido):
         s, r = self.superficie, self.recursos
         s.blit(r.fondo_taller, (0, 0))
         s.blit(self._texto("Back To The Farm"),            sp( 70, 35))
-        s.blit(self._texto(f"{estado.dinero}$"),           sp(660, 36))
-        s.blit(self._texto(f"{len(estado.cajas_taller)} box"), sp(770, 36))
+        s.blit(self._texto(f"{estado.dinero}$"),           sp(680, 34))
+        s.blit(self._texto(f"{len(estado.cajas_taller)} box"), sp(780, 34))
+        s.blit(self._texto(f"{estado.colorado.hilo_count} reel"), sp(870, 34))
+
+        s.blit(self._texto(f"{estado.sedas_blanc}"), sp(300, 35))
+        s.blit(self._texto(f"{estado.sedas_roja}"), sp(395, 35))
+        s.blit(self._texto(f"{estado.sedas_azul}"), sp(485, 35))
+        s.blit(self._texto(f"{estado.sedas_amar}"), sp(575, 35))
 
         estado.caldera.dibujar(s, r, self)
         estado.rueca.dibujar(s, r, sonidos, self)
+        estado.colorado.dibujar(s, r, self.fuente)
         
         for caja in estado.cajas_taller:
             if not caja.arrastrando:
@@ -1090,9 +1159,11 @@ class ManejadorEntrada:
             estado.sala = "granja"; sonidos.reproducir("click"); return
         ruc = estado.rueca
         if ruc.rueca.collidepoint(pos):
-            if ruc.estapa == 4:
-                PlaceHolder = ruc.count_tra; ruc.count_tra = 0
+            if ruc.estapa == 4 and estado.colorado.hilo_count == 0:
+                estado.colorado.hilo_count = round(ruc.count_tra / 10); ruc.count_tra = 0
                 ruc.lleno_en = None; ruc.estapa = 1; ruc.on = False; sonidos.reproducir("shling"); return
+            else: sonidos.reproducir("error"); return
+
         if ruc.cesta.collidepoint(pos):
             estado._ru_origen = (ruc.cesta.x, ruc.cesta.y)
             ruc.arrastrando = True
@@ -1121,7 +1192,6 @@ class ManejadorEntrada:
                     cal.sonido_maduro_reproducido = False
                     cal.sonido_maturo_reproducido = False
                     return
-
         if cal.upgrade.collidepoint(pos):
             if cal.nivel < 3 and estado.dinero >= cal.upcosta:
                 estado.dinero -= cal.upcosta; cal.nivel += 1; sonidos.reproducir("sell")
@@ -1132,6 +1202,16 @@ class ManejadorEntrada:
                 cal.upcosta = UPCOSTA2
             elif cal.nivel == 3:
                 cal.tiempo = CALDERA_TIEMPO3; cal.tiempo_esp = CALDERA_ESP3
+        col = estado.colorado
+        for colo in col.colist:
+            if colo.rect.collidepoint(pos): colo.arrast = True; estado.origen_color = colo.rect.x, colo.rect.y; return
+        if col.hilo.collidepoint(pos):
+            if col.hilo_count > 0 and col.hilocolor is not None:
+                if col.hilocolor == "blanc": estado.sedas_blanc += col.hilo_count; 
+                elif col.hilocolor == "roja": estado.sedas_roja += col.hilo_count; 
+                elif col.hilocolor == "azul": estado.sedas_azul += col.hilo_count;
+                else: estado.sedas_amar += col.hilo_count
+                col.hilo_count = 0; col.hilocolor = None; sonidos.reproducir("shling"); return
 
     def _click_habitacion(self, pos, estado, sonidos):
         if rect_salida_habitacion.collidepoint(pos):
@@ -1175,6 +1255,11 @@ class ManejadorEntrada:
             estado.comprar_gusano(sonidos)
         elif rect_vender_capullos.collidepoint(pos):
             estado.vender_capullos(sonidos)
+        elif estado.dinero >= COLOR_PRECIO:
+            col = estado.colorado
+            if roja_rect.collidepoint(pos): estado.dinero -= COLOR_PRECIO; col.roja.count += 1; sonidos.reproducir("sell"); return
+            elif azul_rect.collidepoint(pos): estado.dinero -= COLOR_PRECIO; col.azul.count += 1; sonidos.reproducir("sell"); return
+            elif amarect.collidepoint(pos): estado.dinero -= COLOR_PRECIO; col.amar.count += 1; sonidos.reproducir("sell"); return
 
     def _click_config(self, pos, estado, sonidos):
         if rect_toggle_sonido.collidepoint(pos):
@@ -1210,6 +1295,9 @@ class ManejadorEntrada:
             if estado.caja_taller_seleccionada and estado.caja_taller_seleccionada.arrastrando:
                 estado.caja_taller_seleccionada.rect.center = pos; return
             elif estado.rueca.arrastrando: estado.rueca.cesta.center = pos; return
+            for colo in estado.colorado.colist:
+                if colo.arrast: colo.rect.center = pos; return
+
 
         if estado.sala == "habitacion":
             if estado.gusano_seleccionado and estado.gusano_seleccionado.arrastrando:
@@ -1239,6 +1327,15 @@ class ManejadorEntrada:
 
     def manejar_soltar(self, estado: EstadoJuego, sonidos: GestorSonido):
         if estado.sala == "taller":
+            for colo in estado.colorado.colist:
+                if colo.arrast:
+                    if estado.colorado.hilo_count > 0:
+                        if colo.rect.colliderect(estado.colorado.hilo) and colo.count > 0 and colo.color != "blanc" and colo.color != estado.colorado.hilocolor:
+                            estado.colorado.hilocolor = colo.color; colo.count -= 1; sonidos.reproducir("color"); 
+                        elif  colo.rect.colliderect(estado.colorado.hilo) and colo.color == "blanc":
+                            estado.colorado.hilocolor = colo.color; colo.count -= 1; sonidos.reproducir("color"); 
+                    colo.rect.x, colo.rect.y = estado.origen_color; colo.arrast = False; return
+
             if estado.rueca.arrastrando:
                 ruc = estado.rueca
                 if not ruc.on and ruc.lleno and ruc.cesta.colliderect(ruc.rueca):

@@ -1,10 +1,14 @@
 {
-    "dinero": 1112,
-    "capullos": 10,
+    "sala": "taller",
+    "dinero": 57,
+    "capullos": 0,
     "capucajas": 10,
-    "sedas": 0,
+    "sedas_blanc": 1,
+    "sedas_roja": 0,
+    "sedas_azul": 0,
+    "sedas_amar": 7,
     "sonido": true,
-    "musica": true,
+    "musica": false,
     "plots": [
         {
             "etapa": 0,
@@ -153,12 +157,6 @@
     ],
     "seeds_data": [
         {
-            "slot": 9
-        },
-        {
-            "slot": 10
-        },
-        {
             "slot": 0
         },
         {
@@ -186,13 +184,13 @@
             "slot": 8
         },
         {
+            "slot": 9
+        },
+        {
+            "slot": 10
+        },
+        {
             "slot": 11
-        },
-        {
-            "slot": 12
-        },
-        {
-            "slot": 13
         }
     ],
     "cajas_data": [],
@@ -220,92 +218,52 @@
         },
         {
             "slot": 0
+        },
+        {
+            "slot": 1
+        },
+        {
+            "slot": 9
+        },
+        {
+            "slot": 10
+        },
+        {
+            "slot": 11
+        },
+        {
+            "slot": 12
+        },
+        {
+            "slot": 13
+        },
+        {
+            "slot": 14
+        },
+        {
+            "slot": 15
+        },
+        {
+            "slot": 16
+        },
+        {
+            "slot": 17
+        },
+        {
+            "slot": 18
+        },
+        {
+            "slot": 19
+        },
+        {
+            "slot": 20
+        },
+        {
+            "slot": 21
         }
     ],
-    "cajas_taller_data": [
-        {
-            "slot": 7,
-            "count": 10
-        },
-        {
-            "slot": 8,
-            "count": 10
-        }
-    ],
-    "worms_data": [
-        {
-            "sembrada_en": 1781943804.738062,
-            "guardado_en": 1781963638.1110358,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 1
-        },
-        {
-            "sembrada_en": 1781943806.7791784,
-            "guardado_en": 1781963638.1110358,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 2
-        },
-        {
-            "sembrada_en": 1781943813.263549,
-            "guardado_en": 1781963638.1110358,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 3
-        },
-        {
-            "sembrada_en": 1781943813.920587,
-            "guardado_en": 1781963638.1110358,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 4
-        },
-        {
-            "sembrada_en": 1781943814.5776243,
-            "guardado_en": 1781963638.1110358,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 5
-        },
-        {
-            "sembrada_en": 1781943814.8406396,
-            "guardado_en": 1781963638.1110358,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 6
-        },
-        {
-            "sembrada_en": 1781943815.132656,
-            "guardado_en": 1781963638.1110358,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 7
-        },
-        {
-            "sembrada_en": 1781943815.514678,
-            "guardado_en": 1781963638.1110358,
-            "edad": 0,
-            "hambre": 100,
-            "salud": 0,
-            "vivo": false,
-            "pos_index": 8
-        }
-    ],
+    "cajas_taller_data": [],
+    "worms_data": [],
     "caldera_data": [
         {
             "on": false,
@@ -321,12 +279,21 @@
     ],
     "rueca_data": [
         {
-            "on": false,
-            "estapa": 1,
+            "on": true,
+            "estapa": 3,
             "lleno": false,
             "count_ces": 0,
-            "count_tra": 0,
-            "lleno_en": null
+            "count_tra": 60,
+            "lleno_en": 1782830794.430458
+        }
+    ],
+    "codatos": [
+        {
+            "hilocolor": null,
+            "hilo_count": 0,
+            "roja_count": 7,
+            "azul_count": 5,
+            "amar_count": 5
         }
     ]
 }

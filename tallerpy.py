@@ -69,10 +69,16 @@ def get_caltime(lleno_en, tiempo, esp):
 def get_ructime(lleno_en, tiempo, count):
     if lleno_en is None: return "Is Not Spinning"
     nes = (lleno_en + tiempo) - time.time()
+    
     if nes >= 0:
-        mins = int(nes // 60)
-        secs = int(nes % 60)
-        return f"{mins:02}:{secs:02} Until Spinn"
+        if nes <= 3600:
+            mins = int(nes // 60)
+            secs = int(nes % 60)
+            return f"{mins:02}:{secs:02} Until Spinn"
+        else:
+            hours = int(nes // 3600)
+            mins = int((nes % 3600) // 60)
+            return f"{hours:02}:{mins:02} Hours!"
     else: return f"Spinned {count} Kg"
 
 # ---------------------------------------------------------------------------
@@ -96,6 +102,16 @@ _RW_B = 200
 _RH_B = 200
 _CEW_B = 120
 _CEH_B = 80
+
+COX = 700
+COY = 240
+_COLOR_W = 320
+_COLOR_H = 240
+_HIW = 200
+_HIH = 115
+_CIW = 85
+_CIH = 100
+
 
 def get_caja_size():
     return sw(_CAJA_W_BASE), sh(_CAJA_H_BASE)
@@ -129,6 +145,13 @@ RH = _RH_B
 CEW = _CEW_B
 CEH =_CEH_B
 
+COLOR_W = _COLOR_W
+COLOR_H = _COLOR_H
+HIW = _HIW
+HIH = _HIH
+CIW = _CIW
+CIH = _CIH
+
 # ---------------------------------------------------------------------------
 # Taller grid (design-space constants)
 # ---------------------------------------------------------------------------
@@ -159,7 +182,7 @@ SLOTS_CAJA_TALLER = [posicion_caja_taller(i) for i in range(TOTAL_SLOTS_TALLER)]
 def init_scale(ancho, alto):
     """Call this once after pygame.display.set_mode() to lock in the scale."""
     global ANCHO_PANTALLA, ALTO_PANTALLA, CAJA_W, CAJA_H, SLOTS_CAJA_TALLER, CALDERA_W, CALDERA_H, HORNO_W, HORNO_H
-    global RUW, RUH ,RW, RH, CEW, CEH
+    global RUW, RUH ,RW, RH, CEW, CEH, COLOR_W, COLOR_H, HIW, HIH, CIW, CIH
     ANCHO_PANTALLA    = ancho
     ALTO_PANTALLA     = alto
     CAJA_W            = sw(_CAJA_W_BASE)
@@ -174,6 +197,12 @@ def init_scale(ancho, alto):
     RH = sh(_RH_B)
     CEW = sw(_CEW_B)
     CEH = sh(_CEH_B)
+    COLOR_W = sw(_COLOR_W)
+    COLOR_H = sh(_COLOR_H)
+    HIW = sw(_HIW)
+    HIH = sh(_HIH)
+    CIW = sw(_CIW)
+    CIH = sw(_CIH)
     SLOTS_CAJA_TALLER = [posicion_caja_taller(i) for i in range(TOTAL_SLOTS_TALLER)]
 
 
@@ -288,12 +317,13 @@ class Rueca:
         self.estapa = 1     
         self.count_ces = 0
         self.count_tra = 0
-        self.tiempo = 60 * max(10, self.count_tra)
+        self.tiempo = 60 * ((self.count_tra * 5) + 10)
         self.lleno_en: float | None = None
         self.anim_index = 0
         self.anim_frame_duration = 15
         self.anim_last_update = pygame.time.get_ticks()
     def actualizar(self):
+        self.tiempo = 60 * ((self.count_tra * 5) + 10)
         if self.count_ces > 0: self.lleno = True
         if self.count_tra > 0: self.on = True
         if self.lleno_en is None: self.estapa = 1
@@ -344,7 +374,67 @@ class Rueca:
         s.blit(tiemtext, (self.rueca.x + sw(50), self.rueca.y -sh(55)))
     
 
+class Colorado:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.colorado = pygame.Rect(self.x, self.y, sw(_COLOR_W) - sw(100), sh(_COLOR_H) - sh(50))
+        self.hilo = pygame.Rect(sw(715), sh(275), sw(_HIW) - sw(8), sh(_HIH) - sh(50))
+        self.blanc = Colorado.Color("blanc")
+        self.roja = Colorado.Color("roja")
+        self.azul = Colorado.Color("azul")
+        self.amar = Colorado.Color("amar")
+        self.hilocolor = None
+        self.hilo_count = 0
+        self.colist = [self.blanc, self.roja, self.azul, self.amar]
+    class Color:
+        def __init__(self, color):
+            self.color = color
+            self.count = 0
+            self.arrast = False
+            s = sw(_CIW)
+            ss = sh(_CIH)
+            sss = sh(355)
+            p = sw(35)
+            pp = sh(40)
+            if color == "blanc": self.rect = pygame.Rect(sw(710), sss, s - p, ss - pp)
+            elif color == "roja": self.rect = pygame.Rect(sw(760), sss, s - p, ss - pp)
+            elif color == "azul": self.rect = pygame.Rect(sw(810), sss, s - p, ss - pp)
+            else: self.rect = pygame.Rect(sw(860), sss, s - p, ss - pp)
+        def dibujar(self, s, r, f):
+            img = None
+            txt = None
+            if self.color == "blanc": img = r.bucbla
+            else:
+                if self.count > 0:
+                    txt = self.count
+                    if self.color == "roja": img = r.bucroja
+                    elif self.color == "azul": img = r.bucazul
+                    else: img = r.bucama
+            if img is not None: 
+                s.blit(img, (self.rect.x - sw(20), self.rect.y - sh(18)))
+            if txt is not None:    
+                s.blit(f.render(f"{txt}", True, (0, 0, 0)), (self.rect.x + sw(13), self.rect.y + sh(27)))
 
+    def dibujar(self, s, r, f):
+        s.blit(r.colorado, (self.colorado.x - sw(50), self.colorado.y - sh(20)))
+
+        if self.hilo_count > 0:
+            d = sw(4)
+            dd = sh(26)
+            dest = (self.hilo.x - d, self.hilo.y - dd)
+            if self.hilocolor is None:
+                s.blit(r.hilo, dest)
+            elif self.hilocolor == "blanc": s.blit(r.hilobla, dest)
+            elif self.hilocolor == "roja": s.blit(r.hiloroja, dest)
+            elif self.hilocolor == "azul": s.blit(r.hiloazul, dest)
+            else: s.blit(r.hiloama, dest)
+            
+        self.blanc.dibujar(s, r, f)
+        self.roja.dibujar(s, r, f)
+        self.azul.dibujar(s, r, f)
+        self.amar.dibujar(s, r, f)
+        
 
 
 
