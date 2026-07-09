@@ -3,6 +3,7 @@ import json
 import os
 import time
 import tallerpy
+import exportpy as ex
 
 # ---------------------------------------------------------------------------
 # Base design resolution — all pixel constants were authored at this size.
@@ -99,6 +100,11 @@ def get_worm_size():
 # ---------------------------------------------------------------------------
 # Grid layout constants (design-space; scaled at runtime via sp / sw / sh)
 # ---------------------------------------------------------------------------
+
+TIX, TIY = sp(610, 565)
+TIW, TIH = sp(320, 200)
+XTI, YTI = sp(655, 655)
+
 COLS_PARCELAS, FILAS_PARCELAS = 4, 6
 _ORIGEN_X_PARCELA, _ORIGEN_Y_PARCELA = 105, 165
 _ESPACIO_X_PARCELA, _ESPACIO_Y_PARCELA = 71, 74
@@ -384,6 +390,7 @@ class GestorRecursos:
         self.fondo_habitacion= cargar_imagen("assets/habitacion.png", (ANCHO_PANTALLA, ALTO_PANTALLA))
         self.fondo_taller    = cargar_imagen("assets/taller.png",     (ANCHO_PANTALLA, ALTO_PANTALLA))
         self.fondo_config    = cargar_imagen("assets/config.png",     (sw(600), sh(300)), alfa=True)
+        self.export          = cargar_imagen("assets/export.png", (ANCHO_PANTALLA, ALTO_PANTALLA))
 
         self.tijeras = cargar_imagen("assets/shears.png", (sw(80), sh(80)),  alfa=True)
         self.semilla = cargar_imagen("assets/semilla.png",(sw(80), sh(75)),  alfa=True)
@@ -452,7 +459,7 @@ class GestorRecursos:
         self.bucazul = cargar_imagen("assets/dispositivos/bucazul.png", (CIW, CIH), alfa=True)
         self.bucama = cargar_imagen("assets/dispositivos/bucama.png", (CIW, CIH), alfa=True)
 
-        
+        self.tiempobar = cargar_imagen("assets/tiempobar.png", (TIW, TIH), alfa=True)
 
 # ---------------------------------------------------------------------------
 # Gestor de sonido
@@ -461,6 +468,7 @@ class GestorRecursos:
 class GestorSonido:
     def __init__(self):
         self._mixer_available = pygame.mixer.get_init() is not None
+        self.current_music = None
 
         if self._mixer_available:
             try:
@@ -515,6 +523,20 @@ class GestorSonido:
             pygame.mixer.music.unpause()
         else:
             pygame.mixer.music.pause()
+    
+    def cambiar_musica(self, estado):
+        if estado.sala == "export":
+            if self._mixer_available and self.current_music != "dock":
+                pygame.mixer.music.load("musics/dock.mp3")
+                pygame.mixer.music.play(-1)
+                pygame.mixer.music.set_volume(0.25)
+                self.current_music = "dock"
+        else: 
+            if self._mixer_available and self.current_music != "morg":
+                pygame.mixer.music.load("musics/morghesahar.mp3")
+                pygame.mixer.music.play(-1)
+                pygame.mixer.music.set_volume(0.25)
+                self.current_music = "morg"
 
 
 # ---------------------------------------------------------------------------
@@ -556,7 +578,9 @@ class EstadoJuego:
         self._origen_caja_taller  = (0, 0)
         self._origen_slot_caja_taller = 0
         self.origen_color = (0, 0)
-
+        ##########
+        self.precio_sedas = ex.PrecioSedas()
+        
     # ------------------------------------------------------------------
     # Inicializar desde guardado
     # -----------c-------------------------------
@@ -569,6 +593,24 @@ class EstadoJuego:
         self.sedas_roja = datos.get("sedas_roja", 0)
         self.sedas_azul = datos.get("sedas_azul", 0)
         self.sedas_amar = datos.get("sedas_amar", 0)
+
+        ps = self.precio_sedas
+        for pr in datos.get("prec_datos", []):
+            ps.apreciado = pr["aprec"]
+            ps.blanc_local = pr["bl"]; ps.bl_prev = pr["blp"]
+            ps.blanc_royal = pr["br"]; ps.br_prev = pr["brp"]
+            ps.blanc_port = pr["bp"]; ps.bp_prev = pr["bpp"]
+            ps.roja_local = pr["rl"]; ps.rl_prev = pr["rlp"]
+            ps.roja_royal = pr["rr"]; ps.rr_prev = pr["rrp"]
+            ps.roja_port = pr["rp"]; ps.rp_prev = pr["rpp"]
+            ps.azul_local = pr["al"]; ps.al_prev = pr["alp"]
+            ps.azul_royal = pr["ar"]; ps.ar_prev = pr["arp"]
+            ps.azul_port = pr["ap"]; ps.ap_prev = pr["app"]
+            ps.amar_local = pr["aml"]; ps.aml_prev = pr["amlp"]
+            ps.amar_royal = pr["amr"]; ps.amr_prev = pr["amrp"]
+            ps.amar_port = pr["amp"]; ps.amp_prev = pr["ampp"]
+        ps._get_dict()
+
 
         for codatos in datos.get("codatos", []):
             self.colorado.hilocolor = codatos["hilocolor"]
@@ -709,6 +751,7 @@ class EstadoJuego:
         return col * por_col + fila
 
     def a_dict(self) -> dict:
+        ps = self.precio_sedas
         now = time.time()
         return {
             "sala": self.sala,
@@ -780,6 +823,15 @@ class EstadoJuego:
                     "roja_count": self.colorado.roja.count,
                     "azul_count": self.colorado.azul.count,
                     "amar_count": self.colorado.amar.count
+                }
+                ],
+            "prec_datos": [
+                {   
+                    "aprec": ps.apreciado,
+                    "bl": ps.blanc_local, "blp": ps.bl_prev, "br": ps.blanc_royal, "brp": ps.br_prev, "bp": ps.blanc_port, "bpp": ps.bp_prev,
+                    "rl": ps.roja_local, "rlp": ps.rl_prev, "rr": ps.roja_royal, "rrp": ps.rr_prev, "rp": ps.roja_port, "rpp": ps.rp_prev,
+                    "al": ps.azul_local, "alp": ps.al_prev, "ar": ps.azul_royal, "arp": ps.ar_prev, "ap": ps.azul_port, "app": ps.ap_prev,
+                    "aml": ps.amar_local, "amlp": ps.aml_prev, "amr": ps.amar_royal, "amrp": ps.amr_prev, "amp": ps.amar_port, "ampp": ps.amp_prev 
                 }
             ]
         }
@@ -927,7 +979,7 @@ def cargar_juego() -> dict:
         "seeds_data": [{"slot": i} for i in range(14)],
         "plots": [], "cajas_data": [], "hojas_data": [],
         "cajas_taller_data": [], "sala": "granja", "dinero": 100,
-        "worms_data": [], "caldera_data": [], "rueca_data": [], "codatos": [],
+        "worms_data": [], "caldera_data": [], "rueca_data": [], "codatos": [], "prec_datos": [],
         "sonido": True, "musica": True,
     }
 
@@ -942,9 +994,9 @@ def _build_ui_rects():
     global rect_camion, rect_boton_config
     global rect_toggle_sonido, rect_toggle_musica, rect_atras
     global rect_salida_tienda, rect_semilla_tienda, rect_hoja_tienda, roja_rect, azul_rect, amarect
-    global rect_gusano_tienda, rect_vender_capullos
+    global rect_gusano_tienda, rect_vender_capullos, rect_export
     global rect_salida_habitacion, rect_basura_habitacion, rect_taxi_capullos_habitacion
-    global rect_salida_taller
+    global rect_salida_taller, rect_salida_export
 
     # Granja navigation doors / buttons
     rect_puerta_habitacion = pct_rect(825/BASE_W, 355/BASE_H,  77/BASE_W,  70/BASE_H)
@@ -964,6 +1016,7 @@ def _build_ui_rects():
     rect_hoja_tienda     = pct_rect(185/BASE_W,  50/BASE_H, 165/BASE_W, 135/BASE_H)
     rect_gusano_tienda   = pct_rect( 95/BASE_W, 345/BASE_H, 175/BASE_W,  70/BASE_H)
     rect_vender_capullos = pct_rect(370/BASE_W,  50/BASE_H, 175/BASE_W, 125/BASE_H)
+    rect_export          = pct_rect(570/BASE_W, 50/BASE_H, 160/BASE_W, 130/BASE_H)
     roja_rect = pct_rect(640/BASE_W, 265/BASE_H, 45/BASE_W, 65/BASE_H)
     azul_rect = pct_rect(700/BASE_W, 265/BASE_H, 45/BASE_W, 65/BASE_H)
     amarect = pct_rect(755/BASE_W, 265/BASE_H, 45/BASE_W, 65/BASE_H)
@@ -976,16 +1029,19 @@ def _build_ui_rects():
     # Taller
     rect_salida_taller = pct_rect(10/BASE_W, 17/BASE_H, 230/BASE_W, 48/BASE_H)
 
+    #Export
+    rect_salida_export = pct_rect(885/BASE_W, 20/BASE_H, 40/BASE_W, 47/BASE_H)
 
 # Placeholder globals so the module parses before _build_ui_rects() is called
 rect_puerta_habitacion = rect_puerta_tienda = rect_puerta_taller = None
 rect_camion = rect_boton_config = None
 rect_toggle_sonido = rect_toggle_musica = rect_atras = None
 rect_salida_tienda = rect_semilla_tienda = rect_hoja_tienda = None
-rect_gusano_tienda = rect_vender_capullos = None
+rect_gusano_tienda = rect_vender_capullos = rect_export = None
 rect_salida_habitacion = rect_basura_habitacion = rect_taxi_capullos_habitacion = None
 rect_salida_taller = None
 roja_rect = azul_rect = amarect = None
+rect_salida_export = None
 
 
 # ---------------------------------------------------------------------------
@@ -1003,6 +1059,9 @@ class Renderizador:
         self.fuente3 = pygame.font.Font(None, sh(23))
         self.fuente4 = pygame.font.Font(None, sh(21))
         self.fuente5 = pygame.font.Font(None, sh(30))
+        self.nastaliq = pygame.font.SysFont("IranNastaliq", sh(18))
+        self.nastaliq2 = pygame.font.SysFont("IranNastaliq", sh(14))
+        self.nastaliqgrande = pygame.font.SysFont("IranNastaliq", sh(30))
 
     def _texto(self, texto, color=(200, 200, 0)):
         return self.fuente.render(texto, True, color)
@@ -1010,6 +1069,8 @@ class Renderizador:
         return self.fuente1.render(texto, True, color)
     def _texto2(self, texto, color=(0, 0, 0)):
         return self.fuente3.render(texto, True, color)
+    def _nastext(self, texto, color=(0, 0, 0)):
+        return self.nastaliq2.render(texto, True, color)
 
     def dibujar_granja(self, estado: EstadoJuego):
         s, r = self.superficie, self.recursos
@@ -1019,6 +1080,10 @@ class Renderizador:
         s.blit(self._texto("WORMS"), sp(830, 410))
         s.blit(self._texto("SHOP"),  sp(842, 490))
         s.blit(self._texto("MILL"),  sp(845, 575))
+
+        s.blit(r.tiempobar, (TIX, TIY))
+        calendar = time.ctime(time.time())
+        s.blit(self.fuente1.render(calendar, True, (200, 200, 0)), (XTI, YTI))
 
         s.blit(self._texto(f"{estado.dinero}$"),       sp(250, 65))
         s.blit(self._texto(f"{len(estado.semillas)}"), sp(590, 65))
@@ -1135,6 +1200,32 @@ class Renderizador:
                (rect_toggle_musica.x - d, rect_toggle_musica.y - dd))
 
 
+    def dibujar_export(self, estado: EstadoJuego):
+        s, r = self.superficie, self.recursos
+        s.blit(r.export, (0, 0))
+        s.blit(self.nastaliq.render("Export By", True, (0, 0, 0)), sp(37, 225))
+        s.blit(self.nastaliq.render("Click The Coins", True, (0, 0, 0)), sp(24, 255))
+        s.blit(self.nastaliq.render("Local  Merchant", True, (200, 200, 0)), sp(230, 215))
+        s.blit(self.nastaliq.render("Royal  Company", True, (200, 0, 0)), sp(475, 215))
+        s.blit(self.nastaliq.render("Puerto  De  Barcelona", True, (0, 0, 200)), sp(700, 215))
+
+        s.blit(self._texto(f"{estado.dinero}$"), sp(215, 36))
+        s.blit(self._texto(f"{estado.sedas_blanc}"), sp(355, 36))
+        s.blit(self._texto(f"{estado.sedas_roja}"), sp(500, 36))
+        s.blit(self._texto(f"{estado.sedas_azul}"), sp(640, 36))
+        s.blit(self._texto(f"{estado.sedas_amar}"), sp(785, 36))
+
+        s.blit(self._nastext(f"Maximum  {ex.LOCAL_MAX}  Reels"), sp(230, 255))
+        s.blit(self._nastext(f"Immediate  Payment"), sp(220, 275))
+        s.blit(self._nastext(f"Min :  {ex.ROYAL_MIN},     Max :  {ex.ROYAL_MAX}    Reels"), sp(455, 255))
+        s.blit(self._nastext(f"{ex.ROYAL_DELAY}   Hours  To  Pay"), sp(480, 275))
+        s.blit(self._nastext(f"Deliver  Cost  {ex.DELIV_COST}  +  {ex.DELIV_PER} Per  Reel"), sp(670, 255))
+        s.blit(self._nastext(f"{ex.PORT_DELAY}   Hours  To  Pay"), sp(720, 275))
+
+        estado.precio_sedas.dibujar(s, r, self.nastaliqgrande)
+
+        
+
 # ---------------------------------------------------------------------------
 # Manejador de entrada
 # ---------------------------------------------------------------------------
@@ -1148,6 +1239,8 @@ class ManejadorEntrada:
             self._click_habitacion(pos, estado, sonidos)
         elif estado.sala == "tienda":
             self._click_tienda(pos, estado, sonidos)
+        elif estado.sala == "export":
+            self._click_export(pos, estado, sonidos)
         elif estado.config_abierta:
             self._click_config(pos, estado, sonidos)
         else:
@@ -1255,12 +1348,17 @@ class ManejadorEntrada:
             estado.comprar_gusano(sonidos)
         elif rect_vender_capullos.collidepoint(pos):
             estado.vender_capullos(sonidos)
+        elif rect_export.collidepoint(pos):
+            estado.sala = "export"; sonidos.reproducir("click"); return
         elif estado.dinero >= COLOR_PRECIO:
             col = estado.colorado
             if roja_rect.collidepoint(pos): estado.dinero -= COLOR_PRECIO; col.roja.count += 1; sonidos.reproducir("sell"); return
             elif azul_rect.collidepoint(pos): estado.dinero -= COLOR_PRECIO; col.azul.count += 1; sonidos.reproducir("sell"); return
             elif amarect.collidepoint(pos): estado.dinero -= COLOR_PRECIO; col.amar.count += 1; sonidos.reproducir("sell"); return
 
+    def _click_export(self, pos, estado, sonidos):
+        if rect_salida_export.collidepoint(pos): estado.sala = "tienda"; sonidos.reproducir("click"); return
+    
     def _click_config(self, pos, estado, sonidos):
         if rect_toggle_sonido.collidepoint(pos):
             sonidos.sonido_activado = not sonidos.sonido_activado; sonidos.reproducir("click")
@@ -1452,6 +1550,7 @@ def principal():
 
     # Initialise scale-dependent constants now that we know the display size
     tallerpy.init_scale(ANCHO_PANTALLA, ALTO_PANTALLA)
+    ex.init_scale(ANCHO_PANTALLA, ALTO_PANTALLA)
     _rebuild_scaled_constants()
     _build_ui_rects()
 
@@ -1487,6 +1586,8 @@ def principal():
         delta = reloj.get_time() / 1000.0
 
         #Actualizar
+        estado.precio_sedas.Apreciar(ex.PRECIO_TIEMPO)
+
         estado.caldera.actualizar(sonidos)
         estado.rueca.actualizar()
         for parcela in estado.parcelas:
@@ -1494,10 +1595,13 @@ def principal():
         for gusano in estado.gusanos:
             gusano.actualizar(delta, sonidos)
         
+        sonidos.cambiar_musica(estado)
         sonidos.actualizar_musica()
 
         if estado.sala == "tienda":
             renderizador.dibujar_tienda(estado)
+        elif estado.sala == "export":
+            renderizador.dibujar_export(estado)
         elif estado.sala == "habitacion":
             renderizador.dibujar_habitacion(estado)
         elif estado.sala == "taller":

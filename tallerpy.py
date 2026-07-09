@@ -7,8 +7,6 @@ import math
 # ---------------------------------------------------------------------------
 BASE_W, BASE_H = 950, 730
 
-# These are set by main.py after pygame.display.set_mode() is called.
-# tallerpy reads them to scale all positions and sizes.
 ANCHO_PANTALLA = BASE_W
 ALTO_PANTALLA  = BASE_H
 
