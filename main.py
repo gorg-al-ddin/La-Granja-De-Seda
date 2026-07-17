@@ -1728,7 +1728,7 @@ def principal():
                 guardar_juego(estado, sonidos)
                 corriendo = False
             elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
-                print(evento.pos)
+                print(evento.pos) #<<<---------------------------
                 manejador.manejar_click(evento.pos, estado, sonidos)
             elif evento.type == pygame.MOUSEMOTION:
                 manejador.manejar_movimiento(evento.pos, estado, sonidos)
