@@ -6,7 +6,8 @@
         "Idioma: ": "Language: ",
         "Sonido: ": "Sound: ",
         "Musica: ": "Music: ",
-        "Anadir Granja": "Add Farm"
+        "Anadir Granja": "Add Farm",
+        "Version: ": "Version: "
     },
     "Esp": {
         "Jugar": "Jugar",
@@ -15,7 +16,8 @@
         "Idioma: ": "Idioma: ",
         "Sonido: ": "Sonido: ",
         "Musica: ": "Música: ",
-        "Anadir Granja": "Añadir Granja"
+        "Anadir Granja": "Añadir Granja",
+        "Version: ": "Versión: " 
     },
     "Han": {
         "Jugar": "Wan",
@@ -24,6 +26,7 @@
         "Idioma: ": "Yuyan: ",
         "Sonido: ": "Shengyin: ",
         "Musica: ": "Yinyue: ",
-        "Anadir Granja": "Tianjia Nongchang"
+        "Anadir Granja": "Tianjia Nongchang",
+        "Version: ": "Banben: "
     }
 }

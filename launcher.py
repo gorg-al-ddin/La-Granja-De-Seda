@@ -1,7 +1,43 @@
 import pygame
 import json
 import os
+import logging
 import main
+
+# ------------------------------------------
+# VERSION
+# ------------------------------------------
+VERSION = 1.0
+
+# ---------------------------------------------------------------------------
+# Logging: this exe is built with console=False, so sys.stdout/sys.stderr
+# are None at runtime. Any print() would raise AttributeError and crash.
+# Log to a file instead.
+# ---------------------------------------------------------------------------
+logging.basicConfig(
+    filename="launcher_crash.log",
+    level=logging.DEBUG,
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+
+# ---------------------------------------------------------------------------
+# Heartbeat: overwrites launcher_heartbeat.log with the last checkpoint
+# reached, flushed to disk immediately. If the launcher freezes, whatever is
+# in this file tells us exactly where, since a real hang never reaches the
+# next checkpoint to overwrite it.
+# ---------------------------------------------------------------------------
+import time as _time
+
+_HEARTBEAT_PATH = "launcher_heartbeat.log"
+
+def _heartbeat(tag):
+    try:
+        with open(_HEARTBEAT_PATH, "w", encoding="utf-8") as _hb:
+            _hb.write(f"{_time.time()} {tag}\n")
+            _hb.flush()
+            os.fsync(_hb.fileno())
+    except Exception:
+        pass
 # --------------------------------
 # Constantos
 # --------------------------------
@@ -195,6 +231,7 @@ class Sonidos:
 
             self.sonido_activado = True
             self.musica_activada = True
+        self._musica_pausada_actual = False  # tracks last applied pause state
 
     def reproducir(self, nombre):
         if self._mixer_available and self.sonido_activado:
@@ -205,10 +242,17 @@ class Sonidos:
     def actualizar_musica(self):
         if not self._mixer_available:
             return
-        if self.musica_activada:
-            pygame.mixer.music.unpause()
-        else:
-            pygame.mixer.music.pause()
+        # Only call pause()/unpause() when the desired state actually changes.
+        # Calling these every single frame regardless of state hammers the
+        # audio backend continuously and can eventually stall/hang some
+        # Windows audio drivers after sustained play.
+        quiere_pausada = not self.musica_activada
+        if quiere_pausada != self._musica_pausada_actual:
+            if quiere_pausada:
+                pygame.mixer.music.pause()
+            else:
+                pygame.mixer.music.unpause()
+            self._musica_pausada_actual = quiere_pausada
 
 # ------------------------------------
 # Estado
@@ -268,11 +312,13 @@ class Renderizador:
         s.blit(r.menu, (0, 0))
         s.blit(self._texto(dic["Jugar"]), sp(330, 220))
         s.blit(self._texto(dic["Ajustes"]), sp(310, 310))
+        s.blit(self._texto_peq(f'{dic["Version: "]} {VERSION}'), sp(300, 370))
 
     def dibujar_ajustes(self, estado: Estado):
         s, r = self.superficie, self.recursos
         dic = estado.diccionario
         s.blit(r.menu_vacio, (0, 0))
+        s.blit(self._texto_peq(f'{dic["Version: "]} {VERSION}'), sp(300, 370))
 
         s.blit(self._texto_peq(dic["Resolucion: "]), sp(210, 85))
         s.blit(self._texto_peq(dic["Idioma: "]), sp(210, 160))
@@ -400,12 +446,13 @@ def prinicipal():
 
     # --------------------------
     while corriendo:
+        _heartbeat("loop_start")
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 guardar_juego(estado, sonidos)
                 corriendo = False
             elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
-                print(evento.pos) #<<<---------------------------
+                _heartbeat("entrada_click")
                 entrada.click(evento.pos, estado, sonidos)
             if estado.sala == "juego_menu" and estado.config_juego.escribiendo: 
                 if evento.type  == pygame.TEXTINPUT:
@@ -419,6 +466,7 @@ def prinicipal():
         # -------------
         # Actualizar
         # -------------
+        _heartbeat("actualizar")
         estado.actualizar_diccionario()
         sonidos.actualizar_musica()
         for con in estado.configs.lists: con.actualizar(estado, sonidos)
@@ -428,11 +476,13 @@ def prinicipal():
         # -------
         # Dibujar --------------------------------------------
         # -------
+        _heartbeat("dibujar")
         if estado.sala == "menu": renderizador.dibujar_menu(estado)
         elif estado.sala == "ajustes": renderizador.dibujar_ajustes(estado)    
         elif estado.sala == "juego_menu": renderizador.dibujar_juego_menu(estado)
 
 
+        _heartbeat("tick_update")
         reloj.tick(30)
         pygame.display.update()
 
@@ -441,10 +491,13 @@ def prinicipal():
         # it returns, since main.py leaves both in its own state.
         # -------------------------------------------------------------
         if estado.sala == "lanzar_juego":
+            _heartbeat("pre_launch_stop_music")
             if sonidos._mixer_available:
                 pygame.mixer.music.stop()
 
+            _heartbeat("main_principal_start")
             main.principal()
+            _heartbeat("main_principal_returned")
 
             # main.py has returned: reclaim the display at the launcher's
             # own resolution (main.py may have changed it) and re-point
@@ -455,6 +508,7 @@ def prinicipal():
 
             # Restart the launcher's own music (main.py already stopped
             # its own track before returning).
+            _heartbeat("reload_launcher_music")
             if sonidos._mixer_available:
                 try:
                     pygame.mixer.music.load("musics/light music.mp3")

@@ -5,3 +5,7 @@ saves/
 backups/
 #
 desktop.ini
+dist/
+build/
+launcher_saves/
+*.log

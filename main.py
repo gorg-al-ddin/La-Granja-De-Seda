@@ -4,8 +4,37 @@ import os
 import time
 import sys
 import traceback
+import logging
 from pydir import tallerpy
 from pydir import exportpy as ex
+
+# ---------------------------------------------------------------------------
+# Logging: the exe is built with console=False, so sys.stdout/sys.stderr are
+# None at runtime. Any print() or file=sys.stderr call would raise
+# AttributeError and crash the game loop. Log to a file instead.
+# ---------------------------------------------------------------------------
+logging.basicConfig(
+    filename="crash.log",
+    level=logging.DEBUG,
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+
+# ---------------------------------------------------------------------------
+# Heartbeat: overwrites heartbeat.log with the name of the last checkpoint
+# reached, flushed to disk immediately. If the game freezes, whatever is in
+# this file when you force-close it tells us exactly which section hung,
+# since a real hang never reaches the next checkpoint to overwrite it.
+# ---------------------------------------------------------------------------
+_HEARTBEAT_PATH = "heartbeat.log"
+
+def _heartbeat(tag):
+    try:
+        with open(_HEARTBEAT_PATH, "w", encoding="utf-8") as _hb:
+            _hb.write(f"{time.time()} {tag}\n")
+            _hb.flush()
+            os.fsync(_hb.fileno())
+    except Exception:
+        pass
 
 # ---------------------------------------------------------------------------
 # Base design resolution — all pixel constants were authored at this size.
@@ -580,6 +609,7 @@ class GestorSonido:
 
         self.sonido_activado = True
         self.musica_activada  = True
+        self._musica_pausada_actual = False  # tracks last applied pause state
 
     def reproducir(self, nombre):
         if self._mixer_available and self.sonido_activado:
@@ -590,10 +620,17 @@ class GestorSonido:
     def actualizar_musica(self):
         if not self._mixer_available:
             return
-        if self.musica_activada:
-            pygame.mixer.music.unpause()
-        else:
-            pygame.mixer.music.pause()
+        # Only call pause()/unpause() when the desired state actually changes.
+        # Calling these every single frame regardless of state hammers the
+        # audio backend continuously and can eventually stall/hang some
+        # Windows audio drivers after sustained play.
+        quiere_pausada = not self.musica_activada
+        if quiere_pausada != self._musica_pausada_actual:
+            if quiere_pausada:
+                pygame.mixer.music.pause()
+            else:
+                pygame.mixer.music.unpause()
+            self._musica_pausada_actual = quiere_pausada
     
     def cambiar_musica(self, estado):
         if estado.sala == "export":
@@ -620,7 +657,7 @@ class EstadoJuego:
         self.lang = "English"
         self.diccionario: dict = {}
         ##############
-        self.dinero   = 100
+        self.dinero   = 500
         self.parcelas: list[Parcela]   = []
         self.semillas: list[Parcela]   = []
         self.cajas:    list[Parcela]   = []
@@ -676,7 +713,7 @@ class EstadoJuego:
         self.fps = datos.get("fps", FPS)
         self.lang = datos.get("lang", "English")
         self.sala = datos.get("sala", "granja")
-        self.dinero   = datos.get("dinero",    100)
+        self.dinero   = datos.get("dinero",    500)
         self.capullos = datos.get("capullos",  0)
         self.capucajas = datos.get("capucajas", 0)
         self.sedas_blanc = datos.get("sedas_blanc", 0)
@@ -1111,7 +1148,7 @@ def cargar_juego() -> dict:
     return {
         "seeds_data": [{"slot": i} for i in range(14)],
         "plots": [], "cajas_data": [], "hojas_data": [],
-        "cajas_taller_data": [], "sala": "granja", "dinero": 100, "fps": FPS, "lang": "English",
+        "cajas_taller_data": [], "sala": "granja", "dinero": 500, "fps": FPS, "lang": "English",
         "worms_data": [], "caldera_data": [], "rueca_data": [], "codatos": [], "prec_datos": [], "exp_datos": [],
         "sonido": True, "musica": True,
     }
@@ -1753,67 +1790,72 @@ def principal():
     corriendo = True
     while corriendo:
         try:
+            _heartbeat("loop_start")
             for evento in pygame.event.get():
                 if evento.type == pygame.QUIT:
                     guardar_juego(estado, sonidos)
                     corriendo = False
                 elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
-                    print(evento.pos) #<<<---------------------------
+                    _heartbeat("manejar_click")
                     manejador.manejar_click(evento.pos, estado, sonidos)
                 elif evento.type == pygame.MOUSEMOTION:
+                    _heartbeat("manejar_movimiento")
                     manejador.manejar_movimiento(evento.pos, estado, sonidos)
                 elif evento.type == pygame.MOUSEBUTTONUP and evento.button == 1:
+                    _heartbeat("manejar_soltar")
                     manejador.manejar_soltar(estado, sonidos)
 
             delta = reloj.get_time() / 1000.0
             
             #Actualizar
+            _heartbeat("actualizar_lang")
             try:
                 estado.actualizar_lang()
             except Exception as e:
-                print(f"ERROR in actualizar_lang: {e}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
+                logging.error(f"ERROR in actualizar_lang: {e}", exc_info=True)
 
+            _heartbeat("config_actualizar")
             try:
                 for con in estado.configs.fpslist:
                     con.actualizar(estado)
                 for con in estado.configs.langlist:
                     con.actualizar(estado)
             except Exception as e:
-                print(f"ERROR in config actualizar: {e}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
+                logging.error(f"ERROR in config actualizar: {e}", exc_info=True)
 
+            _heartbeat("export_precio")
             try:
                 estado.precio_sedas.Apreciar(ex.PRECIO_TIEMPO)
                 estado.export_rects.actualizar(estado, sonidos)
             except Exception as e:
-                print(f"ERROR in export/precio: {e}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
+                logging.error(f"ERROR in export/precio: {e}", exc_info=True)
 
+            _heartbeat("taller")
             try:
                 estado.caldera.actualizar(sonidos)
                 estado.rueca.actualizar(estado)
             except Exception as e:
-                print(f"ERROR in taller: {e}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
+                logging.error(f"ERROR in taller: {e}", exc_info=True)
 
+            _heartbeat("parcelas")
             try:
                 for parcela in estado.parcelas:
                     parcela.actualizar(sonidos)
             except Exception as e:
-                print(f"ERROR in parcelas: {e}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
+                logging.error(f"ERROR in parcelas: {e}", exc_info=True)
 
+            _heartbeat("gusanos")
             try:
                 for gusano in estado.gusanos:
                     gusano.actualizar(delta, sonidos)
             except Exception as e:
-                print(f"ERROR in gusanos: {e}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
+                logging.error(f"ERROR in gusanos: {e}", exc_info=True)
             
+            _heartbeat("musica")
             sonidos.cambiar_musica(estado)
             sonidos.actualizar_musica()
 
+            _heartbeat("dibujar_room")
             try:
                 if estado.sala == "tienda":
                     renderizador.dibujar_tienda(estado)
@@ -1826,24 +1868,20 @@ def principal():
                 else:
                     renderizador.dibujar_granja(estado)
             except Exception as e:
-                print(f"ERROR in drawing room: {e}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
+                logging.error(f"ERROR in drawing room: {e}", exc_info=True)
 
+            _heartbeat("dibujar_config")
             try:
                 if estado.config_abierta:
                     renderizador.dibujar_config(sonidos, estado)
             except Exception as e:
-                print(f"ERROR in drawing config: {e}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
+                logging.error(f"ERROR in drawing config: {e}", exc_info=True)
 
+            _heartbeat("tick_update")
             reloj.tick(estado.fps)
             pygame.display.update()
         except Exception as e:
-            import sys
-            print(f"ERROR: {type(e).__name__}: {e}", file=sys.stderr)
-            import traceback
-            traceback.print_exc(file=sys.stderr)
-            sys.stderr.flush()
+            logging.error(f"ERROR: {type(e).__name__}: {e}", exc_info=True)
             # Try to continue rather than crashing
             try:
                 reloj.tick(estado.fps)
