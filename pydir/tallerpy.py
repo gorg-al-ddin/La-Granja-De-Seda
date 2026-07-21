@@ -244,7 +244,8 @@ class Caldera:
         self.sonido_maduro_reproducido = False
         self.sonido_maturo_reproducido = False
     def actualizar(self, sonidos):
-        if not self.lleno or self.lleno_en is None and not self.on:
+        # Fixed: Ensure lleno_en is not None before using it
+        if not self.lleno or self.lleno_en is None:
             return
     
         pasa = time.time() - self.lleno_en

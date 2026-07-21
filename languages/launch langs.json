@@ -1,0 +1,29 @@
+{
+    "Eng": {
+        "Jugar": "Play",
+        "Ajustes": "Settings",
+        "Resolucion: ": "Resolution: ",
+        "Idioma: ": "Language: ",
+        "Sonido: ": "Sound: ",
+        "Musica: ": "Music: ",
+        "Anadir Granja": "Add Farm"
+    },
+    "Esp": {
+        "Jugar": "Jugar",
+        "Ajustes": "Ajustes",
+        "Resolucion: ": "Resolución: ",
+        "Idioma: ": "Idioma: ",
+        "Sonido: ": "Sonido: ",
+        "Musica: ": "Música: ",
+        "Anadir Granja": "Añadir Granja"
+    },
+    "Han": {
+        "Jugar": "Wan",
+        "Ajustes": "Shezhi",
+        "Resolucion: ": "Jiemi: ",
+        "Idioma: ": "Yuyan: ",
+        "Sonido: ": "Shengyin: ",
+        "Musica: ": "Yinyue: ",
+        "Anadir Granja": "Tianjia Nongchang"
+    }
+}

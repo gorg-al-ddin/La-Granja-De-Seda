@@ -2,6 +2,8 @@ import pygame
 import json
 import os
 import time
+import sys
+import traceback
 from pydir import tallerpy
 from pydir import exportpy as ex
 
@@ -14,10 +16,15 @@ corriendo = True
 
 BASE_W, BASE_H = 950, 730
 
+RESOLUCIONES = [(950, 730), (1024, 768), (1152, 864), (1920, 1080)]
 ANCHO_PANTALLA, ALTO_PANTALLA = 950, 730
 FPS = 15
 ARCH = "guardado"
-ARCHIVO_GUARDADO = "saves/" + ARCH + ".json"
+
+def _ruta_guardado():
+    """Recomputed from ARCH each time, so changing ARCH at runtime
+    (e.g. from the launcher) actually points at a different save file."""
+    return "saves/" + ARCH + ".json"
 
 # --------------------------------------------------------------------------
 # Languages
@@ -949,28 +956,40 @@ class EstadoJuego:
 
     def agregar_caja(self):
         ocupadas = {self._grid_index(c.x, c.y, ORIGEN_X_CAJA, ORIGEN_Y_CAJA, ESPACIO_X_CAJA, ESPACIO_Y_CAJA, 5) for c in self.cajas}
-        i = next(j for j in range(MAX_CAJAS) if j not in ocupadas)
-        x, y = posicion_grilla(i, ORIGEN_X_CAJA, ORIGEN_Y_CAJA, ESPACIO_X_CAJA, ESPACIO_Y_CAJA, 5)
-        self.cajas.append(Parcela(x, y))
+        try:
+            i = next(j for j in range(MAX_CAJAS) if j not in ocupadas)
+            x, y = posicion_grilla(i, ORIGEN_X_CAJA, ORIGEN_Y_CAJA, ESPACIO_X_CAJA, ESPACIO_Y_CAJA, 5)
+            self.cajas.append(Parcela(x, y))
+        except StopIteration:
+            pass  # All slots full, skip
 
     def agregar_semilla(self):
         ocupadas = {self._grid_index(s.x, s.y, ORIGEN_X_SEMILLA, ORIGEN_Y_SEMILLA, ESPACIO_X_SEMILLA, ESPACIO_Y_SEMILLA, 2) for s in self.semillas}
-        i = next(j for j in range(MAX_SEMILLAS) if j not in ocupadas)
-        x, y = posicion_grilla(i, ORIGEN_X_SEMILLA, ORIGEN_Y_SEMILLA, ESPACIO_X_SEMILLA, ESPACIO_Y_SEMILLA, 2)
-        self.semillas.append(Parcela(x, y))
+        try:
+            i = next(j for j in range(MAX_SEMILLAS) if j not in ocupadas)
+            x, y = posicion_grilla(i, ORIGEN_X_SEMILLA, ORIGEN_Y_SEMILLA, ESPACIO_X_SEMILLA, ESPACIO_Y_SEMILLA, 2)
+            self.semillas.append(Parcela(x, y))
+        except StopIteration:
+            pass  # All slots full, skip
 
     def agregar_gusano(self):
         ocupadas = {(g.x, g.y) for g in self.gusanos}
-        x, y = next((pos for pos in POSICIONES_GUSANO if pos not in ocupadas))
-        g = Gusano(x, y)
-        g.sembrada_en = time.time()
-        self.gusanos.append(g)
+        try:
+            x, y = next((pos for pos in POSICIONES_GUSANO if pos not in ocupadas))
+            g = Gusano(x, y)
+            g.sembrada_en = time.time()
+            self.gusanos.append(g)
+        except StopIteration:
+            pass  # All positions full, skip
 
     def agregar_hoja(self):
         ocupadas = {self._grid_index(h.x, h.y, ORIGEN_X_HOJAS, ORIGEN_Y_HOJAS, ESPACIO_X_HOJAS, ESPACIO_Y_HOJAS, HOJAS_POR_COL) for h in self.hojas}
-        i = next(j for j in range(MAX_HOJAS) if j not in ocupadas)
-        x, y = posicion_grilla(i, ORIGEN_X_HOJAS, ORIGEN_Y_HOJAS, ESPACIO_X_HOJAS, ESPACIO_Y_HOJAS, HOJAS_POR_COL)
-        self.hojas.append(CajaHojas(x, y))
+        try:
+            i = next(j for j in range(MAX_HOJAS) if j not in ocupadas)
+            x, y = posicion_grilla(i, ORIGEN_X_HOJAS, ORIGEN_Y_HOJAS, ESPACIO_X_HOJAS, ESPACIO_Y_HOJAS, HOJAS_POR_COL)
+            self.hojas.append(CajaHojas(x, y))
+        except StopIteration:
+            pass  # All slots full, skip
 
     def entregar_hojas(self, sonidos):
         costo = 20 + len(self.cajas)
@@ -1074,13 +1093,20 @@ def guardar_juego(estado: EstadoJuego, sonidos: GestorSonido):
     datos = estado.a_dict()
     datos["sonido"] = sonidos.sonido_activado
     datos["musica"] = sonidos.musica_activada
-    with open(ARCHIVO_GUARDADO, "w", encoding="utf-8") as f:
+
+    archivo_guardado = _ruta_guardado()
+    directorio = os.path.dirname(archivo_guardado)
+    if directorio:
+        os.makedirs(directorio, exist_ok=True)
+
+    with open(archivo_guardado, "w", encoding="utf-8") as f:
         json.dump(datos, f, indent=4)
 
 
 def cargar_juego() -> dict:
-    if os.path.exists(ARCHIVO_GUARDADO):
-        with open(ARCHIVO_GUARDADO, "r", encoding="utf-8") as f:
+    archivo_guardado = _ruta_guardado()
+    if os.path.exists(archivo_guardado):
+        with open(archivo_guardado, "r", encoding="utf-8") as f:
             return json.load(f)
     return {
         "seeds_data": [{"slot": i} for i in range(14)],
@@ -1597,7 +1623,7 @@ class ManejadorEntrada:
             dragged = estado.caja_taller_seleccionada
             if dragged:
                 cal = estado.caldera
-                for caja in estado.cajas_taller:
+                for caja in list(estado.cajas_taller):
                     if not cal.lleno and caja.rect.colliderect(cal.caldera):
                         cal.lleno = True
                         if cal.on: cal.lleno_en = time.time()
@@ -1629,7 +1655,8 @@ class ManejadorEntrada:
         if estado.sala == "habitacion":
             if estado.gusano_seleccionado:
                 if rect_basura_habitacion.colliderect(estado.gusano_seleccionado.rect):
-                    estado.gusanos.remove(estado.gusano_seleccionado)
+                    if estado.gusano_seleccionado in estado.gusanos:
+                        estado.gusanos.remove(estado.gusano_seleccionado)
                     sonidos.reproducir("cut")
                 else:
                     dragged = estado.gusano_seleccionado
@@ -1650,11 +1677,12 @@ class ManejadorEntrada:
                 return
             if estado.hoja_seleccionada:
                 alimentado = False
-                for gusano in estado.gusanos:
+                for gusano in list(estado.gusanos):
                     if (gusano.rect.colliderect(estado.hoja_seleccionada.rect)
                             and gusano.vivo and gusano.edad not in (0, 4)):
                         gusano.alimentar()
-                        estado.hojas.remove(estado.hoja_seleccionada)
+                        if estado.hoja_seleccionada in estado.hojas:
+                            estado.hojas.remove(estado.hoja_seleccionada)
                         sonidos.reproducir("hoja")
                         alimentado = True; break
                 if not alimentado:
@@ -1673,7 +1701,8 @@ class ManejadorEntrada:
                     parcela.sembrada    = True
                     parcela.sembrada_en = time.time()
                     sonidos.reproducir("plant")
-                    estado.semillas.remove(estado.semilla_seleccionada)
+                    if estado.semilla_seleccionada in estado.semillas:
+                        estado.semillas.remove(estado.semilla_seleccionada)
                     colocada = True; break
             if not colocada:
                 estado.semilla_seleccionada.rect.x, estado.semilla_seleccionada.rect.y = estado._origen_semilla
@@ -1723,57 +1752,113 @@ def principal():
 
     corriendo = True
     while corriendo:
-        for evento in pygame.event.get():
-            if evento.type == pygame.QUIT:
-                guardar_juego(estado, sonidos)
-                corriendo = False
-            elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
-                print(evento.pos) #<<<---------------------------
-                manejador.manejar_click(evento.pos, estado, sonidos)
-            elif evento.type == pygame.MOUSEMOTION:
-                manejador.manejar_movimiento(evento.pos, estado, sonidos)
-            elif evento.type == pygame.MOUSEBUTTONUP and evento.button == 1:
-                manejador.manejar_soltar(estado, sonidos)
+        try:
+            for evento in pygame.event.get():
+                if evento.type == pygame.QUIT:
+                    guardar_juego(estado, sonidos)
+                    corriendo = False
+                elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                    print(evento.pos) #<<<---------------------------
+                    manejador.manejar_click(evento.pos, estado, sonidos)
+                elif evento.type == pygame.MOUSEMOTION:
+                    manejador.manejar_movimiento(evento.pos, estado, sonidos)
+                elif evento.type == pygame.MOUSEBUTTONUP and evento.button == 1:
+                    manejador.manejar_soltar(estado, sonidos)
 
-        delta = reloj.get_time() / 1000.0
-        
-        #Actualizar
-        estado.actualizar_lang()
+            delta = reloj.get_time() / 1000.0
+            
+            #Actualizar
+            try:
+                estado.actualizar_lang()
+            except Exception as e:
+                print(f"ERROR in actualizar_lang: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
 
-        for con in estado.configs.fpslist:
-            con.actualizar(estado)
-        for con in estado.configs.langlist:
-            con.actualizar(estado)
+            try:
+                for con in estado.configs.fpslist:
+                    con.actualizar(estado)
+                for con in estado.configs.langlist:
+                    con.actualizar(estado)
+            except Exception as e:
+                print(f"ERROR in config actualizar: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
 
-        estado.precio_sedas.Apreciar(ex.PRECIO_TIEMPO)
-        estado.export_rects.actualizar(estado, sonidos)
+            try:
+                estado.precio_sedas.Apreciar(ex.PRECIO_TIEMPO)
+                estado.export_rects.actualizar(estado, sonidos)
+            except Exception as e:
+                print(f"ERROR in export/precio: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
 
-        estado.caldera.actualizar(sonidos)
-        estado.rueca.actualizar(estado)
-        for parcela in estado.parcelas:
-            parcela.actualizar(sonidos)
-        for gusano in estado.gusanos:
-            gusano.actualizar(delta, sonidos)
-        
-        sonidos.cambiar_musica(estado)
-        sonidos.actualizar_musica()
+            try:
+                estado.caldera.actualizar(sonidos)
+                estado.rueca.actualizar(estado)
+            except Exception as e:
+                print(f"ERROR in taller: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
 
-        if estado.sala == "tienda":
-            renderizador.dibujar_tienda(estado)
-        elif estado.sala == "export":
-            renderizador.dibujar_export(estado)
-        elif estado.sala == "habitacion":
-            renderizador.dibujar_habitacion(estado)
-        elif estado.sala == "taller":
-            renderizador.dibujar_taller(estado, sonidos)
-        else:
-            renderizador.dibujar_granja(estado)
+            try:
+                for parcela in estado.parcelas:
+                    parcela.actualizar(sonidos)
+            except Exception as e:
+                print(f"ERROR in parcelas: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
 
-        if estado.config_abierta:
-            renderizador.dibujar_config(sonidos, estado)
+            try:
+                for gusano in estado.gusanos:
+                    gusano.actualizar(delta, sonidos)
+            except Exception as e:
+                print(f"ERROR in gusanos: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
+            
+            sonidos.cambiar_musica(estado)
+            sonidos.actualizar_musica()
 
-        reloj.tick(estado.fps)
-        pygame.display.update()
+            try:
+                if estado.sala == "tienda":
+                    renderizador.dibujar_tienda(estado)
+                elif estado.sala == "export":
+                    renderizador.dibujar_export(estado)
+                elif estado.sala == "habitacion":
+                    renderizador.dibujar_habitacion(estado)
+                elif estado.sala == "taller":
+                    renderizador.dibujar_taller(estado, sonidos)
+                else:
+                    renderizador.dibujar_granja(estado)
+            except Exception as e:
+                print(f"ERROR in drawing room: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
+
+            try:
+                if estado.config_abierta:
+                    renderizador.dibujar_config(sonidos, estado)
+            except Exception as e:
+                print(f"ERROR in drawing config: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
+
+            reloj.tick(estado.fps)
+            pygame.display.update()
+        except Exception as e:
+            import sys
+            print(f"ERROR: {type(e).__name__}: {e}", file=sys.stderr)
+            import traceback
+            traceback.print_exc(file=sys.stderr)
+            sys.stderr.flush()
+            # Try to continue rather than crashing
+            try:
+                reloj.tick(estado.fps)
+                pygame.display.update()
+            except:
+                pass
+
+    # ------------------------------------------------------------------
+    # Clean up before handing control back to the caller. main.py may be
+    # launched in-process by launcher.py, which keeps its own pygame
+    # loop running afterwards — if we don't stop the music here, it
+    # just keeps playing forever since nothing else will ever stop it.
+    # ------------------------------------------------------------------
+    if pygame.mixer.get_init():
+        pygame.mixer.music.stop()
 
 
 if __name__ == "__main__":

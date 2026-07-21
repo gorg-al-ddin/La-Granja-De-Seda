@@ -220,8 +220,8 @@ class ExportRects:
             elif self.num == 2 or self.num == 5 or self.num == 8 or self.num == 11: self.lugar = "port"; deliv = DELIV_COST + sedas * DELIV_PER
 
             prev_royal = [pe for pe in self.mother.delayers if pe.lugar == "royal"]
-            if self.lugar == "royal" and len(prev_royal) > 1: sonidos.reproducir("error"); return
-            if sedas < min_sedas or estado.dinero < deliv: sonidos.reproducir("error"); return
+            if self.lugar == "royal" and len(prev_royal) > 1: sonidos.reproducir("error"); return False
+            if sedas < min_sedas or estado.dinero < deliv: sonidos.reproducir("error"); return False
 
             if self.lugar == "local": self.delay = LOCAL_DELAY
             elif self.lugar == "royal": self.delay = ROYAL_DELAY
@@ -241,6 +241,7 @@ class ExportRects:
             elif self.lugar == "port": sonido = "port horn"
             self.exportado = True; self.exportado_en = time.time()
             if sonido: sonidos.reproducir(sonido)
+            return True
 
     def _const_rects(self):
         for i in range(12):
@@ -266,19 +267,20 @@ class ExportRects:
     def Exportar(self, estado, pos, sonidos):
         precio, num = self.get_rect_precio(pos)
         if precio is None: return
-        export_delay = self.ExportDelay(self, num, precio); self.delayers.append(export_delay)
-        export_delay.hacer_export(estado, pos, sonidos)
+        export_delay = self.ExportDelay(self, num, precio)
+        # Only add to list if hacer_export succeeds
+        if export_delay.hacer_export(estado, pos, sonidos):
+            self.delayers.append(export_delay)
 
     
     def actualizar(self, estado, sonidos):
         for exp in self.delayers.copy():
-            if exp.exportado:
+            if exp.exportado and exp.exportado_en is not None:
                 delay = exp.delay
                 pasa = time.time() - exp.exportado_en
                 if pasa >= delay:
                     estado.dinero += exp.dueda; sonidos.reproducir("sell")
                     self.delayers.remove(exp)
-            else: self.delayers.remove(exp)
 
 
 def get_exp_tiempo(exp_en, delay):
